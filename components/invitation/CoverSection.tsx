@@ -63,6 +63,29 @@ export default function CoverSection({
     }
   })();
 
+  const currentTheme = undangan?.tema_undangan || "neobrutalism";
+  const coverThemeStyles = {
+    neobrutalism: {
+      card: "bg-white border-[3px] border-[#18181B] shadow-[6px_6px_0px_#18181B] sm:shadow-[8px_8px_0px_#18181B]",
+      dateBadge: "bg-[#38BDF8]",
+      btn: "bg-[#FFE600] hover:bg-[#FFD700] text-[#18181B]",
+    },
+    elegant: {
+      card: "bg-[#FDFBF7] border-2 border-[#C5A880] shadow-[0_16px_40px_rgba(197,168,128,0.25)]",
+      dateBadge: "bg-[#E2C799]",
+      btn: "bg-[#D4AF37] hover:bg-[#C5A880] text-white",
+    },
+    minimalist: {
+      card: "bg-[#FAF8F5] border border-[#D4C7B5] shadow-[0_10px_30px_rgba(0,0,0,0.06)]",
+      dateBadge: "bg-[#D4C7B5]",
+      btn: "bg-[#18181B] hover:bg-zinc-800 text-white",
+    },
+  }[currentTheme as "neobrutalism" | "elegant" | "minimalist"] || {
+    card: "bg-white border-[3px] border-[#18181B] shadow-[6px_6px_0px_#18181B] sm:shadow-[8px_8px_0px_#18181B]",
+    dateBadge: "bg-[#38BDF8]",
+    btn: "bg-[#FFE600] hover:bg-[#FFD700] text-[#18181B]",
+  };
+
   const handleOpen = () => {
     setIsOpening(true);
     setTimeout(() => {
@@ -95,8 +118,8 @@ export default function CoverSection({
         <NeoSticker label="RECEPTION" color="green" rotate="-rotate-3" />
       </div>
 
-      {/* Main Semi-Neobrutalist Card */}
-      <div className="relative z-30 w-full max-w-sm sm:max-w-md mx-auto text-center px-4 sm:px-8 py-6 sm:py-8 bg-white rounded-2xl sm:rounded-3xl border-[3px] border-[#18181B] shadow-[6px_6px_0px_#18181B] sm:shadow-[8px_8px_0px_#18181B] flex flex-col items-center">
+      {/* Main Card */}
+      <div className={`relative z-30 w-full max-w-sm sm:max-w-md mx-auto text-center px-4 sm:px-8 py-6 sm:py-8 rounded-2xl sm:rounded-3xl flex flex-col items-center transition-all ${coverThemeStyles.card}`}>
         {/* Top Tag */}
         <div className="mb-4">
           <NeoSticker
@@ -122,7 +145,7 @@ export default function CoverSection({
 
         <NeoDivider className="!my-2 sm:!my-4" />
 
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#38BDF8] border-2 border-[#18181B] shadow-[2px_2px_0px_#18181B] text-[10px] sm:text-xs font-bold mb-4 max-w-full text-center">
+        <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-2 border-[#18181B] shadow-[2px_2px_0px_#18181B] text-[10px] sm:text-xs font-bold mb-4 max-w-full text-center ${coverThemeStyles.dateBadge}`}>
           <span className="break-words leading-tight">{formattedDate}</span>
         </div>
 

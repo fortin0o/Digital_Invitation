@@ -424,34 +424,49 @@ Menyimpan daftar administrator terdaftar beserta tingkatan peran (*role-based ac
 
 ---
 
-## Peran Pengguna dan Hak Akses
+## Peran Pengguna dan Hak Akses (Multi-Tenant RBAC)
 
-Sistem WeddingMu menerapkan prinsip *Role-Based Access Control* (RBAC) untuk memisahkan wewenang antara pengelola teknis, panitia pelaksana acara, dan tamu undangan:
+Sistem WeddingMu menerapkan prinsip *Role-Based Access Control* (RBAC) ketat berbasis arsitektur multi-tenant komersial, memisahkan wewenang antara pengembang platform, klien pasangan pengantin, dan tamu undangan:
 
-### 1. Super Admin (Administrator Utama)
-Memiliki kendali penuh (*full privileges*) terhadap seluruh modul aplikasi, pengaturan teknis, dan tata kelola akun administrator.
+### 1. Super Admin (Developer / Pemilik Platform)
+Memiliki kendali penuh (*master privileges*) terhadap seluruh ekosistem platform WeddingMu.
 
-**Tugas dan Pekerjaan:**
-- **Manajemen Administrator:** Menambahkan administrator baru, menetapkan peran (*super_admin* atau *admin*), serta mencabut/menghapus hak akses admin dengan penghapusan kaskade otomatis pada sistem autentikasi (`auth.users`).
-- **Konfigurasi Acara (CMS):** Mengatur dan memperbarui informasi inti pernikahan (nama mempelai pria & wanita, tanggal pelaksanaan, lokasi gedung, alamat lengkap, dan tautan Google Maps).
-- **Manajemen Tamu Undangan:** Menginput data tamu baru, menentukan batas kuota kehadiran per tamu (1–10 orang), mengedit data, dan menghapus tamu.
-- **Generator Pesan WhatsApp:** Menyesuaikan template pesan undangan serta menghasilkan tautan personal dengan opsi domain online/lokal untuk disebarkan via WhatsApp.
-- **Monitoring Statistik Real-Time:** Memantau metrik ringkasan kehadiran (total tamu, jumlah hadir, ragu-ragu, absen, dan estimasi kebutuhan porsi katering).
-- **Pelaporan Data Resmi:** Mengekspor seluruh rekapitulasi data tamu ke berkas Excel (`.csv` UTF-8 BOM) serta mencetak dokumen resmi berstandar A4 (PDF) lengkap dengan Kop Surat resmi dan lembar pengesahan tanda tangan meja resepsi.
-- **Moderasi Buku Tamu:** Memeriksa dan menghapus doa atau ucapan yang tidak pantas dari tamu.
+**Tugas dan Wewenang:**
+- **Manajemen Multi-Event Pernikahan:** Membuat event pernikahan baru (`+ Buat Event Baru`), mengonfigurasi lisensi paket (*Silver, Gold, Platinum*), memilih tema awal, dan berpindah antar-event klien secara instan melalui *Event Switcher*.
+- **Kendali Penuh Identitas Acara:** Berhak mengubah nama pengantin pria & wanita, tanggal utama pernikahan, dan alamat slug URL per event.
+- **Manajemen Pengguna & Otorisasi:** Menambahkan administrator baru, mendaftarkan akun klien (*mempelai*) dan menugaskannya (*assign*) ke event pernikahan yang sah, serta mencabut hak akses dengan trigger kaskade otomatis.
+- **Monitoring Platform & Laporan:** Memantau metrik kehadiran lintas acara serta mencetak dokumen resmi berstandar A4 (PDF) lengkap dengan Kop Surat resmi.
 
 ---
 
-### 2. Admin Acara (Panitia Pelaksana / Calon Pengantin)
-Berfokus pada pengelolaan operasional acara dan koordinasi logistik kehadiran tamu tanpa akses ke manajemen pengguna sistem.
+### 2. Mempelai (Klien Pemilik 1 Event Acara)
+Diberikan akses mandiri untuk mengelola operasional pernikahannya sendiri tanpa risiko komersial.
 
-**Tugas dan Pekerjaan:**
-- **Kustomisasi Detail Acara (CMS):** Menyesuaikan informasi tempat, waktu, dan tautan lokasi perayaan jika terjadi pembaruan jadwal.
-- **Pengelolaan Daftar Tamu:** Menginput daftar nama tamu dan kuota rombongan keluarga yang diundang.
-- **Distribusi Undangan Personal:** Membuka tautan undangan langsung atau mengirim pesan personal ke nomor WhatsApp tamu melalui fitur *Quick Share*.
-- **Pemantauan Katering & Respon:** Memantau kepastian jumlah kehadiran aktual secara langsung untuk koordinasi dengan tim katering dan panitia penerima tamu.
-- **Ekspor dan Pencetakan Laporan:** Mengunduh rekapitulasi kehadiran tamu ke format Excel serta mencetak dokumen laporan A4 untuk kebutuhan arsip fisik kepanitiaan.
-- **Moderasi Ucapan Doa:** Meninjau pesan ucapan dan doa restu yang masuk di buku tamu digital.
+**Proteksi Komersial Anti-Reuse (Anti-Resell):**
+- **Terkunci Otomatis (Read-Only):** Nama pengantin pria & wanita (`nama_pria`, `nama_wanita`), tanggal utama acara (`tgl_acara`), dan tautan slug URL (`slug`) dikunci permanen pada mode Mempelai dengan label lisensi resmi. Hal ini mencegah klien mengomersilkan ulang atau mengalihkan lisensi undangan digital ke pasangan pengantin lain.
+
+**Fitur yang Dapat Dikelola Mempelai:**
+- **Pemilihan Tema Visual:** Memilih dan mengganti gaya desain undangan (*Neobrutalism Pop, Elegant Luxury, Modern Minimalist*) secara realtime.
+- **Kustomisasi Detail Acara:** Memperbarui nama orang tua mempelai, kutipan suci/doa, waktu resepsi, lokasi gedung, serta link navigasi Google Maps.
+- **Amplop Digital Cashless:** Mengatur nomor rekening bank dan e-wallet resmi untuk penerimaan tanda kasih tamu.
+- **Manajemen Tamu & Kuota:** Menambah daftar nama tamu, mengatur kuota rombongan per undangan, dan menyunting data tamu.
+- **Penyebaran WhatsApp:** Menggunakan preset template pesan WhatsApp (*Formal, Santai, Islami, Singkat*) dan tombol penyisipan tag variabel (`+{nama}`, `+{link}`, `+{mempelai}`).
+- **Pemantauan RSVP & Buku Tamu:** Memantau konfirmasi kehadiran dan membaca doa restu yang masuk secara privat.
+
+---
+
+### 3. User (Tamu Undangan & Pengunjung Publik)
+- **Pengunjung Publik (`/`):** Mengakses landing page pemasaran komersial WeddingMu yang menampilkan katalog fitur, perbandingan paket layanan, dan showcase live demo.
+- **Tamu Undangan (`/[slug]` atau `/[slug]/[kode]`):** Membuka undangan personal, mengisi formulir konfirmasi kehadiran (RSVP), memperoleh e-ticket pass dengan QR Code check-in, dan mengirimkan doa restu privat ke buku tamu.
+
+---
+
+## Keamanan Rute & Perlindungan Akses (*Route Cloaking*)
+
+Untuk melindungi sistem dari upaya intrusi dan pemindaian URL acak (*URL sniffing/brute-force*):
+1. **Rute `/admin` & `/admin/login` Tersembunyi (404 Cloaking):** Pengunjung publik yang mengetik langsung alamat `/admin` atau `/admin/login` di bilah URL browser akan langsung disajikan halaman **404 Halaman Tidak Ditemukan** (`app/not-found.tsx`).
+2. **Hidden Access Trigger:** Pintu masuk portal admin/mempelai disematkan secara terselubung pada indikator teknis di bagian footer (`● System Status: Operational`) yang membawa parameter akses rahasia `?key=portal`.
+3. **Session Auto-Unlock:** Pengguna yang sudah memiliki sesi autentikasi Supabase Auth yang sah dapat langsung mengakses dashboard tanpa hambatan.
 
 ---
 
