@@ -181,15 +181,9 @@ export default function LandingPageView() {
 
           {/* Action Buttons */}
           <div className="hidden sm:flex items-center gap-3">
-            <Link
-              href="/admin/login"
-              className="py-2.5 px-4 rounded-xl border-2 border-[#18181B] bg-white hover:bg-[#F4F4F5] text-xs font-bold text-[#18181B] shadow-[2px_2px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1.5"
-            >
-              <span>Portal Masuk</span>
-            </Link>
             <a
               href="#paket"
-              className="py-2.5 px-4 rounded-xl border-2 border-[#18181B] bg-[#FFE600] hover:bg-[#FFD700] text-xs font-black text-[#18181B] shadow-[3px_3px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="py-2.5 px-5 rounded-xl border-2 border-[#18181B] bg-[#FFE600] hover:bg-[#FFD700] text-xs font-black text-[#18181B] shadow-[3px_3px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition-all"
             >
               Pesan Sekarang
             </a>
@@ -261,12 +255,6 @@ export default function LandingPageView() {
               </a>
             </nav>
             <div className="pt-2 border-t border-[#18181B]/20 flex flex-col gap-2.5">
-              <Link
-                href="/admin/login"
-                className="w-full py-2.5 text-center rounded-xl border-2 border-[#18181B] bg-white text-xs font-bold shadow-[2px_2px_0px_#18181B]"
-              >
-                Portal Masuk (Admin &amp; Mempelai)
-              </Link>
               <a
                 href="#paket"
                 onClick={() => setMobileMenuOpen(false)}
@@ -325,13 +313,6 @@ export default function LandingPageView() {
                 >
                   Pilihan Paket Layanan
                 </a>
-
-                <Link
-                  href="/admin/login"
-                  className="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-[#2EE59D] hover:bg-[#25C787] border-2 border-[#18181B] text-sm font-black text-[#18181B] shadow-[4px_4px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition-all text-center"
-                >
-                  Login Portal
-                </Link>
               </div>
 
               {/* Proof badges */}
@@ -861,12 +842,14 @@ export default function LandingPageView() {
             >
               Buka Live Demo Anton &amp; Ayu
             </Link>
-            <Link
-              href="/admin/login"
+            <a
+              href="https://wa.me/6281234567890?text=Halo%20Admin%20WeddingMu,%20saya%20ingin%20konsultasi%20undangan%20pernikahan%20digital."
+              target="_blank"
+              rel="noopener noreferrer"
               className="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-white hover:bg-[#FFFDF5] border-2 border-[#18181B] text-[#18181B] text-sm font-black shadow-[4px_4px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition-all text-center"
             >
-              Masuk Portal Dashboard
-            </Link>
+              Konsultasi via WhatsApp
+            </a>
           </div>
         </div>
       </section>
@@ -897,9 +880,6 @@ export default function LandingPageView() {
               <Link href="/anton-dan-ayu" className="hover:text-[#FFE600] transition-colors">
                 Live Demo
               </Link>
-              <Link href="/admin/login" className="hover:text-[#FFE600] transition-colors">
-                Portal Admin
-              </Link>
             </div>
           </div>
 
@@ -908,10 +888,15 @@ export default function LandingPageView() {
               &copy; {new Date().getFullYear()} WeddingMu. Dikembangkan oleh{" "}
               <strong className="text-zinc-300 font-bold">Donald Terrifortino</strong> untuk Uji Kompetensi Keahlian (UKK) Rekayasa Perangkat Lunak.
             </p>
-            <div className="flex items-center gap-2">
+            {/* Discreet Hidden Access for Admin & Mempelai */}
+            <Link
+              href="/admin?key=portal"
+              className="flex items-center gap-2 text-zinc-500 hover:text-zinc-400 font-mono text-[11px] transition-colors cursor-default select-none"
+              title="System Status"
+            >
               <span className="w-2 h-2 rounded-full bg-[#2EE59D]" />
-              <span className="text-zinc-400 font-mono text-[11px]">System Status: Operational</span>
-            </div>
+              <span>System Status: Operational</span>
+            </Link>
           </div>
         </div>
       </footer>

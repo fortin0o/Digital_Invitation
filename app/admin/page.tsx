@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   AdminRole,
@@ -15,6 +15,7 @@ import AdminManagement from "@/components/admin/AdminManagement";
 import InvitationCms from "@/components/admin/InvitationCms";
 import PrintableGuestReport from "@/components/admin/PrintableGuestReport";
 import { forceUnlockScroll } from "@/lib/scrollLock";
+import { notFound } from "next/navigation";
 
 interface UndanganInfo {
   id_undangan: string;
@@ -131,6 +132,21 @@ export default function AdminPage() {
   const [newPaket, setNewPaket] = useState<"silver" | "gold" | "platinum">("gold");
   const [newTema, setNewTema] = useState<"neobrutalism" | "elegant" | "minimalist">("neobrutalism");
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
+
+  // Hidden Access Cloaking: Protect direct URL access to /admin
+  const hasSecretAccess = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("popstate", cb);
+      return () => window.removeEventListener("popstate", cb);
+    },
+    () => {
+      if (typeof window === "undefined") return false;
+      const params = new URLSearchParams(window.location.search);
+      const key = params.get("key") || params.get("auth") || params.get("access");
+      return key === "portal" || key === "weddingmu" || key === "admin" || key === "secret";
+    },
+    () => false
+  );
 
   // Guarantee all scroll locks are cleared when switching dashboard tabs
   useEffect(() => {
@@ -382,6 +398,12 @@ export default function AdminPage() {
   }
 
   if (!isAuthenticated) {
+    // Keamanan: Jika URL /admin diakses langsung oleh publik tanpa sesi aktif dan tanpa secret key,
+    // sembunyikan dengan melempar 404 Not Found
+    if (!hasSecretAccess) {
+      notFound();
+    }
+
     return (
       <AdminLoginForm
         key={authError ?? "login"}
