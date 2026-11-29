@@ -1173,9 +1173,53 @@ export default function GuestManagement({
                 }
                 className="w-full p-3 rounded-xl bg-[#FFFDF5] border-2 border-[#18181B] focus:bg-white text-xs font-sans font-medium text-[#18181B] outline-none resize-none leading-relaxed"
               />
-              <p className="text-[10px] text-[#71717A] font-medium">
-                Gunakan tag <code>&#123;nama&#125;</code>, <code>&#123;link&#125;</code>, dan <code>&#123;mempelai&#125;</code> agar pesan otomatis menyesuaikan nama tamu dan link uniknya.
-              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                <p className="text-[10px] text-[#71717A] font-medium">
+                  Gunakan tag <code>&#123;nama&#125;</code>, <code>&#123;link&#125;</code>, dan <code>&#123;mempelai&#125;</code> agar pesan otomatis menyesuaikan nama tamu dan link uniknya.
+                </p>
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className="text-[10px] text-[#71717A] font-bold mr-0.5">Sisipkan Tag:</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTempWaConfig((prev) => ({
+                        ...prev,
+                        template: prev.template + " {nama}",
+                      }))
+                    }
+                    className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#F4F4F5] hover:bg-[#FFE600] border border-[#18181B] shadow-[1px_1px_0px_#18181B] cursor-pointer"
+                    title="Sisipkan tag nama tamu"
+                  >
+                    +&#123;nama&#125;
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTempWaConfig((prev) => ({
+                        ...prev,
+                        template: prev.template + " {link}",
+                      }))
+                    }
+                    className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#F4F4F5] hover:bg-[#FFE600] border border-[#18181B] shadow-[1px_1px_0px_#18181B] cursor-pointer"
+                    title="Sisipkan tag tautan undangan"
+                  >
+                    +&#123;link&#125;
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTempWaConfig((prev) => ({
+                        ...prev,
+                        template: prev.template + " {mempelai}",
+                      }))
+                    }
+                    className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#F4F4F5] hover:bg-[#FFE600] border border-[#18181B] shadow-[1px_1px_0px_#18181B] cursor-pointer"
+                    title="Sisipkan tag nama mempelai"
+                  >
+                    +&#123;mempelai&#125;
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Section 3: Live Preview Bubble */}

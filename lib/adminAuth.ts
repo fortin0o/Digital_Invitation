@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type AdminRole = "super_admin" | "admin";
+export type AdminRole = "super_admin" | "admin" | "mempelai";
 
 interface SupabaseErrorLike {
   code?: string;
@@ -41,11 +41,23 @@ export function formatWriteErrorMessage(
 export interface AdminAccessResult {
   authorized: boolean;
   role: AdminRole | null;
+  nama?: string | null;
+  idUndangan?: string | null;
   reason?: string;
 }
 
+/** Check if an admin role has platform-wide super admin privileges */
+export function isSuperAdmin(role?: AdminRole | null): boolean {
+  return role === "super_admin";
+}
+
+/** Check if an admin role is a client event owner (mempelai) */
+export function isMempelai(role?: AdminRole | null): boolean {
+  return role === "mempelai";
+}
+
 /**
- * Verify whether an email is authorized in `public.admin_users` and return its role.
+ * Verify whether an email is authorized in `public.admin_users` and return its role and assigned event.
  * Uses the `check_admin_allowlist` RPC so unauthenticated pre-checks never require
  * exposing the full `admin_users` table to `anon`. Falls back to case-insensitive table
  * lookup when the RPC is not provisioned yet, or dev heuristic only if `admin_users` is missing.
@@ -70,10 +82,17 @@ export async function verifyAdminAccess(email: string): Promise<AdminAccessResul
       const row = (Array.isArray(rpcData) ? rpcData[0] : rpcData) as {
         authorized?: boolean;
         role?: string | null;
+        nama?: string | null;
+        id_undangan?: string | null;
       } | null;
 
-      if (row?.authorized && (row.role === "super_admin" || row.role === "admin")) {
-        return { authorized: true, role: row.role };
+      if (row?.authorized && (row.role === "super_admin" || row.role === "admin" || row.role === "mempelai")) {
+        return {
+          authorized: true,
+          role: row.role as AdminRole,
+          nama: row.nama || null,
+          idUndangan: row.id_undangan || null,
+        };
       }
       return {
         authorized: false,
@@ -98,14 +117,19 @@ export async function verifyAdminAccess(email: string): Promise<AdminAccessResul
     if (isMissingRpc) {
       const { data, error } = await supabase
         .from("admin_users")
-        .select("role")
+        .select("role, nama, id_undangan")
         .ilike("email", normalized)
         .limit(1)
         .maybeSingle();
 
       if (!error) {
-        if (data?.role === "super_admin" || data?.role === "admin") {
-          return { authorized: true, role: data.role };
+        if (data?.role === "super_admin" || data?.role === "admin" || data?.role === "mempelai") {
+          return {
+            authorized: true,
+            role: data.role as AdminRole,
+            nama: data.nama || null,
+            idUndangan: data.id_undangan || null,
+          };
         }
         return {
           authorized: false,

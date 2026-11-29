@@ -3,10 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useScrollLock } from "@/lib/scrollLock";
+import { AdminRole } from "@/lib/adminAuth";
 
 interface AdminHeaderProps {
   userLabel: string;
-  userRole?: "super_admin" | "admin";
+  userRole?: AdminRole;
   onLogout: () => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;

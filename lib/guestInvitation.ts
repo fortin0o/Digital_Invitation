@@ -22,6 +22,10 @@ export interface UndanganData {
   tempat: string;
   alamat: string;
   link_maps?: string | null;
+  tema_undangan?: string | null;
+  status_event?: string | null;
+  paket_layanan?: string | null;
+  kuota_tamu_max?: number | null;
 }
 
 function isValidRsvpStatus(value: unknown): value is RsvpStatus {
