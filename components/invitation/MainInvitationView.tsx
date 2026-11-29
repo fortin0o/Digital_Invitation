@@ -53,6 +53,37 @@ export default function MainInvitationView({
     }
   })();
 
+  const currentTheme = undangan?.tema_undangan || "neobrutalism";
+  const themeClasses = {
+    neobrutalism: {
+      container:
+        "bg-[#FFFDF5] md:my-8 md:rounded-3xl md:border-[3px] md:border-[#18181B] md:shadow-[10px_10px_0px_#18181B]",
+      accentTop: null,
+      topTag: "WEDDING CELEBRATION",
+      topTagColor: "yellow" as const,
+    },
+    elegant: {
+      container:
+        "bg-[#FDFBF7] md:my-8 md:rounded-3xl md:border-2 md:border-[#C5A880] md:shadow-[0_16px_48px_rgba(197,168,128,0.25)]",
+      accentTop: "h-2 w-full bg-gradient-to-r from-[#D4AF37] via-[#F3E5AB] to-[#D4AF37]",
+      topTag: "THE ROYAL WEDDING",
+      topTagColor: "yellow" as const,
+    },
+    minimalist: {
+      container:
+        "bg-[#FAF8F5] md:my-8 md:rounded-2xl md:border md:border-[#D4C7B5] md:shadow-[0_10px_32px_rgba(0,0,0,0.06)]",
+      accentTop: "h-1.5 w-full bg-[#8C8275]",
+      topTag: "INTIMATE CELEBRATION",
+      topTagColor: "green" as const,
+    },
+  }[currentTheme as "neobrutalism" | "elegant" | "minimalist"] || {
+    container:
+      "bg-[#FFFDF5] md:my-8 md:rounded-3xl md:border-[3px] md:border-[#18181B] md:shadow-[10px_10px_0px_#18181B]",
+    accentTop: null,
+    topTag: "WEDDING CELEBRATION",
+    topTagColor: "yellow" as const,
+  };
+
   const handleOpenInvitation = () => {
     setIsOpen(true);
     setTimeout(() => {
@@ -79,8 +110,8 @@ export default function MainInvitationView({
         <div className="hidden lg:block fixed top-12 left-12 pointer-events-none select-none z-10">
           <div className="mb-2">
             <NeoSticker
-              label="WEDDING CELEBRATION"
-              color="yellow"
+              label={themeClasses.topTag}
+              color={themeClasses.topTagColor}
               rotate="-rotate-3"
             />
           </div>
@@ -101,7 +132,10 @@ export default function MainInvitationView({
         </div>
 
         {/* Central Mobile/Card Invitation Container */}
-        <main className="w-full max-w-md md:max-w-xl lg:max-w-lg bg-[#FFFDF5] min-h-screen md:my-8 md:rounded-3xl md:border-[3px] md:border-[#18181B] md:shadow-[10px_10px_0px_#18181B] relative overflow-hidden flex flex-col">
+        <main
+          className={`w-full max-w-md md:max-w-xl lg:max-w-lg min-h-screen relative overflow-hidden flex flex-col ${themeClasses.container}`}
+        >
+          {themeClasses.accentTop && <div className={themeClasses.accentTop} />}
           <HeroSection undangan={undangan} />
           <QuoteSection extraContent={extraContent} />
           <div id="mempelai">

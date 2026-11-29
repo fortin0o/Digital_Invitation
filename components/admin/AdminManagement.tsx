@@ -15,6 +15,7 @@ export interface AdminUserItem {
   email: string;
   nama: string;
   role: AdminRole;
+  id_undangan?: string | null;
   created_at?: string;
   is_local?: boolean;
 }
@@ -99,14 +100,23 @@ async function queryAdminUsers(): Promise<{
   }
 }
 
+interface AvailableEventItem {
+  id_undangan: string;
+  slug: string;
+  nama_pria?: string | null;
+  nama_wanita?: string | null;
+}
+
 interface AdminManagementProps {
   currentUserEmail: string;
   currentUserRole: AdminRole;
+  availableEvents?: AvailableEventItem[];
 }
 
 export default function AdminManagement({
   currentUserEmail,
   currentUserRole,
+  availableEvents = [],
 }: AdminManagementProps) {
   const [admins, setAdmins] = useState<AdminUserItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,6 +126,7 @@ export default function AdminManagement({
   const [newNama, setNewNama] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newRole, setNewRole] = useState<AdminRole>("admin");
+  const [selectedEventId, setSelectedEventId] = useState<string>(() => availableEvents[0]?.id_undangan || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -168,12 +179,13 @@ export default function AdminManagement({
           email: cleanEmail,
           nama: cleanNama,
           role: newRole,
+          id_undangan: newRole === "mempelai" ? (selectedEventId || null) : null,
         })
         .select("id");
 
       if (!error) {
         await refreshAdmins();
-        showToast("Admin baru tersimpan! Klik 'Salin Info' untuk kirim panduan aktivasi password.");
+        showToast("Pengguna baru tersimpan! Klik 'Salin Info' untuk kirim panduan aktivasi password.");
         setNewNama("");
         setNewEmail("");
         setNewRole("admin");
@@ -187,6 +199,7 @@ export default function AdminManagement({
           email: cleanEmail,
           nama: cleanNama,
           role: newRole,
+          id_undangan: newRole === "mempelai" ? (selectedEventId || null) : null,
           created_at: new Date().toISOString(),
           is_local: true,
         };
@@ -449,10 +462,18 @@ export default function AdminManagement({
                         <td className="px-4 py-3">
                           <span
                             className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-extrabold border-2 border-[#18181B] ${
-                              isSuper ? "bg-[#FFE600] text-[#18181B]" : "bg-[#38BDF8] text-[#18181B]"
+                              adm.role === "super_admin"
+                                ? "bg-[#FFE600] text-[#18181B]"
+                                : adm.role === "mempelai"
+                                ? "bg-[#2EE59D] text-[#18181B]"
+                                : "bg-[#38BDF8] text-[#18181B]"
                             }`}
                           >
-                            {isSuper ? "Super Admin" : "Admin Acara"}
+                            {adm.role === "super_admin"
+                              ? "Super Admin"
+                              : adm.role === "mempelai"
+                              ? "Mempelai (Klien)"
+                              : "Admin Staf"}
                           </span>
                         </td>
 
@@ -615,9 +636,9 @@ export default function AdminManagement({
                 <label className="block text-xs uppercase tracking-wider text-[#18181B] mb-1 font-bold">
                   Tingkat Hak Akses (Role)
                 </label>
-                <div className="grid grid-cols-2 gap-2 mt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1">
                   <label
-                    className={`p-4 rounded-2xl border-2 cursor-pointer flex flex-col gap-1 transition-all ${
+                    className={`p-3 rounded-2xl border-2 cursor-pointer flex flex-col gap-1 transition-all ${
                       newRole === "admin"
                         ? "bg-[#38BDF8]/20 border-[#18181B] text-[#18181B] shadow-[2px_2px_0px_#18181B]"
                         : "border-[#18181B]/40 text-[#71717A] hover:bg-[#FFFDF5]"
@@ -631,15 +652,37 @@ export default function AdminManagement({
                         checked={newRole === "admin"}
                         onChange={() => setNewRole("admin")}
                       />
-                      <span>Admin Acara</span>
+                      <span>Admin Staf</span>
                     </div>
                     <span className="text-[10px] text-[#52525B]">
-                      Hanya kelola tamu, RSVP, dan buku ucapan.
+                      Membantu kelola tamu, RSVP, dan buku ucapan.
                     </span>
                   </label>
 
                   <label
-                    className={`p-4 rounded-2xl border-2 cursor-pointer flex flex-col gap-1 transition-all ${
+                    className={`p-3 rounded-2xl border-2 cursor-pointer flex flex-col gap-1 transition-all ${
+                      newRole === "mempelai"
+                        ? "bg-[#2EE59D]/30 border-[#18181B] text-[#18181B] shadow-[2px_2px_0px_#18181B]"
+                        : "border-[#18181B]/40 text-[#71717A] hover:bg-[#FFFDF5]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-extrabold text-xs">
+                      <input
+                        type="radio"
+                        name="roleSelect"
+                        value="mempelai"
+                        checked={newRole === "mempelai"}
+                        onChange={() => setNewRole("mempelai")}
+                      />
+                      <span>Mempelai (Klien)</span>
+                    </div>
+                    <span className="text-[10px] text-[#52525B]">
+                      Hanya kelola 1 event miliknya. Nama &amp; slug terkunci.
+                    </span>
+                  </label>
+
+                  <label
+                    className={`p-3 rounded-2xl border-2 cursor-pointer flex flex-col gap-1 transition-all ${
                       newRole === "super_admin"
                         ? "bg-[#FFE600]/30 border-[#18181B] text-[#18181B] shadow-[2px_2px_0px_#18181B]"
                         : "border-[#18181B]/40 text-[#71717A] hover:bg-[#FFFDF5]"
@@ -656,10 +699,41 @@ export default function AdminManagement({
                       <span>Super Admin</span>
                     </div>
                     <span className="text-[10px] text-[#52525B]">
-                      Developer. Kendali penuh &amp; kelola admin.
+                      Developer. Kendali penuh semua acara &amp; pengguna.
                     </span>
                   </label>
                 </div>
+
+                {/* Event Assignment Dropdown (Visible only when role is Mempelai) */}
+                {newRole === "mempelai" && (
+                  <div className="mt-3 p-3.5 rounded-2xl bg-[#FFFDF5] border-2 border-[#18181B] space-y-1.5 animate-in fade-in">
+                    <label className="block text-xs uppercase tracking-wider text-[#18181B] font-extrabold">
+                      Hubungkan ke Acara Pernikahan
+                    </label>
+                    {availableEvents.length > 0 ? (
+                      <select
+                        value={selectedEventId}
+                        onChange={(e) => setSelectedEventId(e.target.value)}
+                        className="w-full py-2 px-3 rounded-xl border-2 border-[#18181B] bg-white text-xs font-bold text-[#18181B] outline-none"
+                      >
+                        {availableEvents.map((ev) => (
+                          <option key={ev.id_undangan} value={ev.id_undangan}>
+                            {ev.nama_pria && ev.nama_wanita
+                              ? `${ev.nama_pria.split(" ")[0]} & ${ev.nama_wanita.split(" ")[0]} (/${ev.slug})`
+                              : ev.slug}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <p className="text-xs text-rose-600 font-bold">
+                        Belum ada data acara di database. Buat acara terlebih dahulu.
+                      </p>
+                    )}
+                    <p className="text-[10px] text-[#71717A] font-medium">
+                      Akun mempelai ini hanya dapat membuka dan mengelola acara yang dipilih.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2">

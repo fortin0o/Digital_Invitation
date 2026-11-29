@@ -57,10 +57,16 @@ export default function AdminHeader({
                   className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-[#18181B] shadow-[1px_1px_0px_#18181B] shrink-0 ${
                     userRole === "super_admin"
                       ? "bg-[#FFE600] text-[#18181B]"
+                      : userRole === "mempelai"
+                      ? "bg-[#2EE59D] text-[#18181B]"
                       : "bg-[#38BDF8] text-[#18181B]"
                   }`}
                 >
-                  {userRole === "super_admin" ? "Super Admin" : "Admin"}
+                  {userRole === "super_admin"
+                    ? "Super Admin (Developer)"
+                    : userRole === "mempelai"
+                    ? "Mempelai (Klien)"
+                    : "Admin Staf"}
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs text-[#71717A] font-bold truncate mt-0.5">

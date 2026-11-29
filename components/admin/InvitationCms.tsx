@@ -18,6 +18,7 @@ import {
   getStoredExtraContent,
   saveStoredExtraContent,
 } from "@/lib/invitationContentConfig";
+import { AdminRole } from "@/lib/adminAuth";
 
 export interface UndanganCmsData {
   id_undangan: string;
@@ -28,11 +29,16 @@ export interface UndanganCmsData {
   tempat?: string | null;
   alamat?: string | null;
   link_maps?: string | null;
+  tema_undangan?: string | null;
+  status_event?: string | null;
+  paket_layanan?: string | null;
+  kuota_tamu_max?: number | null;
 }
 
 interface InvitationCmsProps {
   undangan: UndanganCmsData | null;
   onSaved: () => void;
+  userRole?: AdminRole;
 }
 
 // Helper format ISO string to input datetime-local format (YYYY-MM-DDTHH:mm)
@@ -53,7 +59,8 @@ function toInputDateTime(isoString?: string | null): string {
   }
 }
 
-export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps) {
+export default function InvitationCms({ undangan, onSaved, userRole = "admin" }: InvitationCmsProps) {
+  const isMempelaiRole = userRole === "mempelai";
   const [namaPria, setNamaPria] = useState(undangan?.nama_pria || "");
   const [namaWanita, setNamaWanita] = useState(undangan?.nama_wanita || "");
   const [slug, setSlug] = useState(undangan?.slug || "");
@@ -61,6 +68,7 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
   const [tempat, setTempat] = useState(undangan?.tempat || "");
   const [alamat, setAlamat] = useState(undangan?.alamat || "");
   const [linkMaps, setLinkMaps] = useState(undangan?.link_maps || "");
+  const [temaUndangan, setTemaUndangan] = useState(undangan?.tema_undangan || "neobrutalism");
   const [waConfig, setWaConfig] = useState<WaShareConfig>(getStoredWaConfig);
   const [extraContent, setExtraContent] = useState<ExtraInvitationContent>(getStoredExtraContent);
 
@@ -79,6 +87,7 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
       setTempat(undangan.tempat || "");
       setAlamat(undangan.alamat || "");
       setLinkMaps(undangan.link_maps || "");
+      setTemaUndangan(undangan.tema_undangan || "neobrutalism");
     }
   }
 
@@ -171,15 +180,21 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
         }
       }
 
-      const updatePayload = {
-        slug: slug.trim().toLowerCase().replace(/\s+/g, "-"),
-        nama_pria: namaPria.trim(),
-        nama_wanita: namaWanita.trim(),
-        tgl_acara: isoDate,
+      const updatePayload: Record<string, unknown> = {
         tempat: tempat.trim(),
         alamat: alamat.trim(),
         link_maps: cleanLinkMaps,
+        tema_undangan: temaUndangan,
       };
+
+      // Proteksi komersial anti-resell:
+      // Hanya Super Admin / Admin yang berhak mengubah nama pengantin, tanggal inti, dan slug URL.
+      if (!isMempelaiRole) {
+        updatePayload.slug = slug.trim().toLowerCase().replace(/\s+/g, "-");
+        updatePayload.nama_pria = namaPria.trim();
+        updatePayload.nama_wanita = namaWanita.trim();
+        updatePayload.tgl_acara = isoDate;
+      }
 
       const { data, error } = await supabase
         .from("undangan")
@@ -261,21 +276,54 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
                 Data Pasangan Pengantin
               </h3>
             </div>
-            <span className="text-[11px] text-[#71717A] font-bold">Mempelai Pria &amp; Wanita</span>
+            {isMempelaiRole ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FFE600] border border-[#18181B] text-[10px] font-black uppercase tracking-wider text-[#18181B]">
+                Terkunci (Lisensi Mempelai)
+              </span>
+            ) : (
+              <span className="text-[11px] text-[#71717A] font-bold">Mempelai Pria &amp; Wanita</span>
+            )}
           </div>
+
+          {isMempelaiRole && (
+            <div className="p-3.5 rounded-2xl bg-[#FFF9C4] border-2 border-[#18181B] shadow-[2px_2px_0px_#18181B] flex items-start gap-2.5">
+              <span className="w-5 h-5 rounded-md bg-[#18181B] text-white flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">
+                !
+              </span>
+              <div className="space-y-0.5 text-xs">
+                <p className="font-extrabold text-[#18181B]">
+                  Perlindungan Lisensi Komersial WeddingMu
+                </p>
+                <p className="text-[#52525B] font-medium leading-relaxed text-[11px]">
+                  Nama kedua pengantin, alamat link slug, dan tanggal inti acara dikunci pada mode Mempelai untuk mencegah penggunaan ulang/reselling undangan. Anda memiliki kebebasan penuh mengelola tema desain, nama orang tua, kutipan doa, lokasi gedung, amplop kado, dan daftar tamu.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#18181B] mb-1 font-extrabold">
-                Nama Pengantin Pria
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs uppercase tracking-wider text-[#18181B] font-extrabold">
+                  Nama Pengantin Pria
+                </label>
+                {isMempelaiRole && (
+                  <span className="text-[10px] font-bold text-[#71717A]">Read-Only</span>
+                )}
+              </div>
               <input
                 type="text"
                 required
+                readOnly={isMempelaiRole}
+                disabled={isMempelaiRole}
                 value={namaPria}
                 onChange={(e) => setNamaPria(e.target.value)}
                 placeholder="Contoh: Arya Suryo Wicaksono"
-                className="w-full py-2.5 px-3 sm:px-4 rounded-xl bg-[#FFFDF5] border-2 border-[#18181B] focus:bg-white text-xs font-bold text-[#18181B] outline-none"
+                className={`w-full py-2.5 px-3 sm:px-4 rounded-xl border-2 border-[#18181B] text-xs font-bold outline-none ${
+                  isMempelaiRole
+                    ? "bg-[#F4F4F5] text-[#71717A] cursor-not-allowed select-none"
+                    : "bg-[#FFFDF5] focus:bg-white text-[#18181B]"
+                }`}
               />
               <p className="text-[10px] text-[#71717A] mt-1 font-medium">
                 Digunakan pada judul cover, ucapan selamat, dan kartu mempelai.
@@ -283,16 +331,27 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#18181B] mb-1 font-extrabold">
-                Nama Pengantin Wanita
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs uppercase tracking-wider text-[#18181B] font-extrabold">
+                  Nama Pengantin Wanita
+                </label>
+                {isMempelaiRole && (
+                  <span className="text-[10px] font-bold text-[#71717A]">Read-Only</span>
+                )}
+              </div>
               <input
                 type="text"
                 required
+                readOnly={isMempelaiRole}
+                disabled={isMempelaiRole}
                 value={namaWanita}
                 onChange={(e) => setNamaWanita(e.target.value)}
                 placeholder="Contoh: Sekar Arum Kinanti"
-                className="w-full py-2.5 px-3 sm:px-4 rounded-xl bg-[#FFFDF5] border-2 border-[#18181B] focus:bg-white text-xs font-bold text-[#18181B] outline-none"
+                className={`w-full py-2.5 px-3 sm:px-4 rounded-xl border-2 border-[#18181B] text-xs font-bold outline-none ${
+                  isMempelaiRole
+                    ? "bg-[#F4F4F5] text-[#71717A] cursor-not-allowed select-none"
+                    : "bg-[#FFFDF5] focus:bg-white text-[#18181B]"
+                }`}
               />
               <p className="text-[10px] text-[#71717A] mt-1 font-medium">
                 Digunakan pada judul cover, ucapan selamat, dan kartu mempelai.
@@ -305,13 +364,15 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
               <label className="block text-xs uppercase tracking-wider text-[#18181B] font-extrabold">
                 Slug URL Undangan
               </label>
-              <button
-                type="button"
-                onClick={handleGenerateSlug}
-                className="text-[10px] font-black text-[#FF5D8F] hover:underline cursor-pointer"
-              >
-                + Buat Otomatis dari Nama
-              </button>
+              {!isMempelaiRole && (
+                <button
+                  type="button"
+                  onClick={handleGenerateSlug}
+                  className="text-[10px] font-black text-[#FF5D8F] hover:underline cursor-pointer"
+                >
+                  + Buat Otomatis dari Nama
+                </button>
+              )}
             </div>
             <div className="flex items-center">
               <span className="hidden sm:inline-flex px-3 py-2.5 rounded-l-xl bg-[#F4F4F5] border-2 border-r-0 border-[#18181B] text-xs font-mono font-bold text-[#71717A] select-none shrink-0">
@@ -323,10 +384,16 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
               <input
                 type="text"
                 required
+                readOnly={isMempelaiRole}
+                disabled={isMempelaiRole}
                 value={slug}
                 onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
                 placeholder="arya-dan-sekar"
-                className="flex-1 min-w-0 py-2.5 px-3 sm:px-4 rounded-r-xl bg-[#FFFDF5] border-2 border-[#18181B] focus:bg-white text-xs font-mono font-bold text-[#18181B] outline-none"
+                className={`flex-1 min-w-0 py-2.5 px-3 sm:px-4 rounded-r-xl border-2 border-[#18181B] text-xs font-mono font-bold outline-none ${
+                  isMempelaiRole
+                    ? "bg-[#F4F4F5] text-[#71717A] cursor-not-allowed select-none"
+                    : "bg-[#FFFDF5] focus:bg-white text-[#18181B]"
+                }`}
               />
             </div>
             <p className="text-[10px] text-[#71717A] mt-1 font-medium">
@@ -346,7 +413,11 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
                 Jadwal &amp; Waktu Acara
               </h3>
             </div>
-            <span className="text-[11px] text-[#71717A] font-bold">Countdown Timer &amp; Kalender</span>
+            {isMempelaiRole ? (
+              <span className="text-[11px] font-bold text-[#71717A]">Terkunci oleh Lisensi</span>
+            ) : (
+              <span className="text-[11px] text-[#71717A] font-bold">Countdown Timer &amp; Kalender</span>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -357,9 +428,15 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
               <input
                 type="datetime-local"
                 required
+                readOnly={isMempelaiRole}
+                disabled={isMempelaiRole}
                 value={tglAcara}
                 onChange={(e) => setTglAcara(e.target.value)}
-                className="w-full py-2.5 px-3 sm:px-4 rounded-xl bg-[#FFFDF5] border-2 border-[#18181B] focus:bg-white text-xs font-bold text-[#18181B] outline-none"
+                className={`w-full py-2.5 px-3 sm:px-4 rounded-xl border-2 border-[#18181B] text-xs font-bold outline-none ${
+                  isMempelaiRole
+                    ? "bg-[#F4F4F5] text-[#71717A] cursor-not-allowed select-none"
+                    : "bg-[#FFFDF5] focus:bg-white text-[#18181B]"
+                }`}
               />
             </div>
 
@@ -375,6 +452,141 @@ export default function InvitationCms({ undangan, onSaved }: InvitationCmsProps)
           <p className="text-[10px] text-[#71717A] font-medium">
             Waktu ini otomatis mengontrol <strong>Countdown Timer</strong> (Hari, Jam, Menit, Detik) di web undangan.
           </p>
+        </div>
+
+        {/* Card: Pilihan Tema Tampilan Undangan */}
+        <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border-2 border-[#18181B] shadow-[4px_4px_0px_#18181B] space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b-2 border-[#18181B]/10">
+            <div className="flex items-center gap-2">
+              <span className="w-7 h-7 rounded-lg bg-[#FFE600] text-[#18181B] font-black text-xs flex items-center justify-center border-2 border-[#18181B]">
+                T
+              </span>
+              <h3 className="font-display text-base font-extrabold text-[#18181B]">
+                Tema Desain Visual Undangan
+              </h3>
+            </div>
+            <span className="text-[11px] text-[#71717A] font-bold">Multi-Template Aktif</span>
+          </div>
+
+          <p className="text-xs text-[#52525B] font-medium leading-relaxed">
+            Pilih gaya visual template undangan yang akan ditampilkan kepada seluruh tamu. Perubahan tema langsung aktif seketika setelah disimpan.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Neobrutalism Option */}
+            <label
+              onClick={() => setTemaUndangan("neobrutalism")}
+              className={`p-4 rounded-2xl border-2 cursor-pointer flex flex-col justify-between gap-3 transition-all ${
+                temaUndangan === "neobrutalism"
+                  ? "bg-[#FFE600]/20 border-[#18181B] shadow-[3px_3px_0px_#18181B]"
+                  : "border-[#18181B]/30 hover:bg-[#FFFDF5]"
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 rounded-md bg-[#FFE600] border border-[#18181B] text-[10px] font-black uppercase">
+                    Neobrutalism
+                  </span>
+                  <input
+                    type="radio"
+                    name="themeSelect"
+                    value="neobrutalism"
+                    checked={temaUndangan === "neobrutalism"}
+                    onChange={() => setTemaUndangan("neobrutalism")}
+                    className="accent-[#18181B]"
+                  />
+                </div>
+                <h4 className="font-display font-extrabold text-xs text-[#18181B] pt-1">
+                  Neobrutalism Pop
+                </h4>
+                <p className="text-[11px] text-[#71717A] leading-relaxed">
+                  Bold, garis kontras tegas, bayangan solid, dan tipografi modern yang enerjik.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 pt-1">
+                <div className="w-3 h-3 rounded-full bg-[#FFE600] border border-[#18181B]" />
+                <div className="w-3 h-3 rounded-full bg-[#FF5D8F] border border-[#18181B]" />
+                <div className="w-3 h-3 rounded-full bg-[#38BDF8] border border-[#18181B]" />
+                <span className="text-[9px] font-bold text-[#71717A] ml-1">Default Pop</span>
+              </div>
+            </label>
+
+            {/* Elegant Luxury Option */}
+            <label
+              onClick={() => setTemaUndangan("elegant")}
+              className={`p-4 rounded-2xl border-2 cursor-pointer flex flex-col justify-between gap-3 transition-all ${
+                temaUndangan === "elegant"
+                  ? "bg-[#E2C799]/30 border-[#18181B] shadow-[3px_3px_0px_#18181B]"
+                  : "border-[#18181B]/30 hover:bg-[#FFFDF5]"
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 rounded-md bg-[#E2C799] border border-[#18181B] text-[10px] font-black uppercase">
+                    Elegant
+                  </span>
+                  <input
+                    type="radio"
+                    name="themeSelect"
+                    value="elegant"
+                    checked={temaUndangan === "elegant"}
+                    onChange={() => setTemaUndangan("elegant")}
+                    className="accent-[#18181B]"
+                  />
+                </div>
+                <h4 className="font-display font-extrabold text-xs text-[#18181B] pt-1">
+                  Elegant Luxury
+                </h4>
+                <p className="text-[11px] text-[#71717A] leading-relaxed">
+                  Sentuhan ornamen floral lembut, aksen emas berkelas, dan tipografi serif yang anggun.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 pt-1">
+                <div className="w-3 h-3 rounded-full bg-[#E2C799] border border-[#18181B]" />
+                <div className="w-3 h-3 rounded-full bg-[#F5E8D0] border border-[#18181B]" />
+                <div className="w-3 h-3 rounded-full bg-[#18181B] border border-[#18181B]" />
+                <span className="text-[9px] font-bold text-[#71717A] ml-1">Floral Gold</span>
+              </div>
+            </label>
+
+            {/* Modern Minimalist Option */}
+            <label
+              onClick={() => setTemaUndangan("minimalist")}
+              className={`p-4 rounded-2xl border-2 cursor-pointer flex flex-col justify-between gap-3 transition-all ${
+                temaUndangan === "minimalist"
+                  ? "bg-[#D4C7B5]/30 border-[#18181B] shadow-[3px_3px_0px_#18181B]"
+                  : "border-[#18181B]/30 hover:bg-[#FFFDF5]"
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 rounded-md bg-[#D4C7B5] border border-[#18181B] text-[10px] font-black uppercase">
+                    Minimalist
+                  </span>
+                  <input
+                    type="radio"
+                    name="themeSelect"
+                    value="minimalist"
+                    checked={temaUndangan === "minimalist"}
+                    onChange={() => setTemaUndangan("minimalist")}
+                    className="accent-[#18181B]"
+                  />
+                </div>
+                <h4 className="font-display font-extrabold text-xs text-[#18181B] pt-1">
+                  Modern Minimalist
+                </h4>
+                <p className="text-[11px] text-[#71717A] leading-relaxed">
+                  Estetika lapang, palet warna earth-tone tenang, dan tipografi rapi bersahaja.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 pt-1">
+                <div className="w-3 h-3 rounded-full bg-[#D4C7B5] border border-[#18181B]" />
+                <div className="w-3 h-3 rounded-full bg-[#EAE4DC] border border-[#18181B]" />
+                <div className="w-3 h-3 rounded-full bg-[#52525B] border border-[#18181B]" />
+                <span className="text-[9px] font-bold text-[#71717A] ml-1">Earth Tone</span>
+              </div>
+            </label>
+          </div>
         </div>
 
         {/* Card 3: Lokasi & Maps */}

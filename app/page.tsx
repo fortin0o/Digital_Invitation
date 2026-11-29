@@ -1,31 +1,30 @@
 import type { Metadata } from "next";
-import MainInvitationView from "@/components/invitation/MainInvitationView";
-import { resolveInvitationAndGuest, buildInvitationMetadata } from "@/lib/guestInvitation";
+import { redirect } from "next/navigation";
+import LandingPageView from "@/components/landing/LandingPageView";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const metadata: Metadata = {
+  title: "WeddingMu - Platform Undangan Pernikahan Digital Eksklusif & Interaktif",
+  description:
+    "Platform cerdas undangan pernikahan digital dengan konfirmasi RSVP realtime berkuota, tiket pass QR check-in resepsi, amplop digital, buku tamu privat, dan multi-desain elegan.",
+  openGraph: {
+    title: "WeddingMu - Platform Undangan Pernikahan Digital Eksklusif & Interaktif",
+    description:
+      "Platform cerdas undangan pernikahan digital dengan konfirmasi RSVP realtime berkuota, tiket pass QR check-in resepsi, amplop digital, buku tamu privat, dan multi-desain elegan.",
+  },
+};
 
 interface PageProps {
   searchParams: Promise<{ to?: string }>;
 }
 
-export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+export default async function HomePage({ searchParams }: PageProps) {
   const resolvedParams = await searchParams;
-  const guestCode = resolvedParams?.to || "";
-  const { undangan, tamu } = await resolveInvitationAndGuest({ guestCode });
-  return buildInvitationMetadata({ undangan, tamu });
-}
+  const guestCode = resolvedParams?.to;
 
-export default async function Home({ searchParams }: PageProps) {
-  const resolvedParams = await searchParams;
-  const guestCode = resolvedParams?.to || "";
-  const { undangan, tamu } = await resolveInvitationAndGuest({ guestCode });
+  // Backwards compatibility: jika ada link lama yang mengakses root dengan ?to=kode, arahkan ke event demo
+  if (guestCode) {
+    redirect(`/anton-dan-ayu?to=${encodeURIComponent(guestCode)}`);
+  }
 
-  return (
-    <MainInvitationView
-      tamu={tamu}
-      guestCode={guestCode}
-      undangan={undangan}
-    />
-  );
+  return <LandingPageView />;
 }
