@@ -9,11 +9,11 @@
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-gray?style=flat-square)
 
-Platform Undangan Pernikahan Digital Interaktif dengan Sistem Konfirmasi Kehadiran (RSVP) Real-Time 2-State, E-Ticket Masuk Berbasis QR Code, Buku Tamu Digital, Manajemen Tamu Multi-Role (RBAC), Laporan Resmi Cetak PDF Format A4, dan Generator Tautan WhatsApp Otomatis.
+Platform SaaS Undangan Pernikahan Digital Multi-Tenant dengan Landing Page Pemasaran Komersial, Pilihan 3 Tema Desain, Sistem Konfirmasi Kehadiran (RSVP) Real-Time 2-State, E-Ticket QR Code, Buku Tamu Privat RSVP-Gated, RBAC Multi-Role (Super Admin, Mempelai Anti-Resell, Admin Staf), Laporan Resmi Cetak PDF Format A4, dan Generator Pesan WhatsApp Otomatis.
 
 *Dokumentasi Proyek Uji Kompetensi Keahlian (UKK) Rekayasa Perangkat Lunak.*
 
-[Peran Pengguna](#peran-pengguna-dan-hak-akses) • [Tangkapan Layar](#tangkapan-layar) • [Struktur Kode](#struktur-direktori-dan-arsitektur-kode) • [Fitur Utama](#fitur-utama-dan-keunggulan) • [Alur Sistem](#alur-sistem-dan-arsitektur) • [Struktur ERD](#entity-relationship-diagram-erd) • [Panduan Instalasi](#panduan-instalasi-dan-penggunaan)
+[Peran Pengguna](#peran-pengguna-dan-hak-akses-multi-tenant-rbac) • [Tangkapan Layar](#tangkapan-layar) • [Struktur Kode](#struktur-direktori-dan-arsitektur-kode) • [Fitur Utama](#fitur-utama-dan-keunggulan) • [Alur Sistem](#alur-sistem-dan-arsitektur) • [Struktur ERD](#entity-relationship-diagram-erd) • [Panduan Instalasi](#panduan-instalasi-dan-penggunaan)
 
 </div>
 
@@ -27,7 +27,7 @@ Platform Undangan Pernikahan Digital Interaktif dengan Sistem Konfirmasi Kehadir
 5. [Struktur Direktori dan Arsitektur Kode](#struktur-direktori-dan-arsitektur-kode)
 6. [Entity Relationship Diagram (ERD)](#entity-relationship-diagram-erd)
 7. [Struktur dan Kamus Data](#struktur-dan-kamus-data)
-8. [Peran Pengguna dan Hak Akses](#peran-pengguna-dan-hak-akses)
+8. [Peran Pengguna dan Hak Akses](#peran-pengguna-dan-hak-akses-multi-tenant-rbac)
 9. [Panduan Instalasi dan Penggunaan](#panduan-instalasi-dan-penggunaan)
 10. [Keamanan Sistem](#keamanan-sistem)
 11. [Pemenuhan Ketentuan Rubrik UKK](#pemenuhan-ketentuan-rubrik-ukk)
@@ -47,12 +47,13 @@ Platform Undangan Pernikahan Digital Interaktif dengan Sistem Konfirmasi Kehadir
 - **Pesan Undangan Tidak Personal:** Tautan undangan daring sering kali disebar secara massal tanpa menyapa nama tamu secara personal.
 
 ### Solusi yang Diterapkan:
-- **Tautan Personal Dinamis (`?to=kode`):** Menampilkan nama tamu terundang secara otomatis di cover pembuka dan bagian RSVP undangan.
+- **Platform Induk SaaS & Multi-Event (`/[slug]`):** Halaman root (`/`) berfungsi sebagai landing page pemasaran produk komersial, sementara setiap acara pernikahan memiliki URL terisolasi (`/[slug]` dan `/[slug]/[kode]`).
+- **Tautan Personal Dinamis (`/[slug]/[kode]` & `?to=kode`):** Menampilkan nama tamu terundang secara otomatis di cover pembuka dan bagian RSVP undangan.
 - **Sistem RSVP 2-State & Proteksi Pembatalan:** Menampilkan tiket konfirmasi resmi dan QR Code setelah tamu mengisi formulir, dengan mode edit terlindungi tombol "Batal Ubah" agar data tidak tertimpa tanpa sengaja.
-- **Laporan Resmi Cetak PDF Format A4:** Halaman admin menyediakan cetak dan ekspor PDF resmi dengan Kop Surat, Ringkasan Eksekutif Kehadiran, Tabel Lengkap Tamu, dan Kolom Tanda Tangan Meja Resepsi (memenuhi standar dokumen fisik).
-- **Generator Tautan WhatsApp Otomatis:** Memudahkan panitia mengirim pesan personal langsung ke WhatsApp penerima dengan pilihan domain dinamis.
-- **Multi-Role RBAC & Trigger Kaskade:** Pemisahan wewenang **Super Admin** dan **Admin Acara**, dilengkapi trigger otomatis di PostgreSQL untuk sinkronisasi penghapusan user auth.
-- **Desain Neobrutalism & Rule of Eights:** Antarmuka responsif berbasis grid 8pt dengan kontras tinggi, bebas overflow horizontal pada viewport ponsel (360px–390px).
+- **Buku Tamu Privat (*RSVP-Gated*):** Hanya tamu terdaftar yang telah mengonfirmasi RSVP yang dapat mengirim doa restu secara privat kepada kedua mempelai.
+- **Laporan Resmi Cetak PDF Format A4:** Halaman admin menyediakan cetak dan ekspor PDF resmi dengan Kop Surat, Ringkasan Eksekutif Kehadiran, Tabel Lengkap Tamu, dan Kolom Tanda Tangan Meja Resepsi.
+- **Multi-Role RBAC & Proteksi Anti-Resell:** Pemisahan wewenang **Super Admin**, **Mempelai** (terikat 1 event dengan kunci permanen UI + trigger database pada nama pengantin/slug/tanggal), dan **Admin Staf**, dilengkapi proteksi **Route Cloaking 404** pada `/admin` serta trigger kaskade `trg_admin_user_deleted`.
+- **Multi-Template & Rule of Eights:** Pilihan 3 tema desain (*Neobrutalism Pop, Elegant Luxury, Modern Minimalist*) dengan tata letak berbasis grid 8pt yang responsif pada viewport ponsel (360px–390px).
 
 ---
 
@@ -118,33 +119,35 @@ Pratinjau dokumen laporan berstandar A4 yang dilengkapi Kop Surat resmi, Ringkas
 
 ## Fitur Utama dan Keunggulan
 
-### A. Sisi Tamu Undangan (Guest / Publik):
-1. **Cover Personal Interaktif:** Menampilkan nama tamu terundang secara elegan dari parameter URL unik (`?to=kode`).
-2. **Kisah & Profil Mempelai:** Menampilkan profil lengkap kedua calon mempelai beserta kutipan doa suci.
-3. **Countdown & Detail Acara:** Penghitung waktu mundur real-time menuju akad nikah dan resepsi, terintegrasi dengan tombol navigasi Google Maps.
+### A. Platform Induk Komersial (SaaS Landing Page — `/`):
+1. **Halaman Pemasaran Publik:** Memamerkan katalog fitur unggulan, perbandingan 3 gaya tema desain, pilihan paket layanan (*Silver, Gold, Platinum*), serta FAQ interaktif dengan tata letak **Rule of Eights (8pt Grid)**.
+2. **Live Demo Terhubung Database:** Pengunjung dapat mencoba langsung halaman undangan contoh (`/[slug]`) yang sinkron dengan data acara aktif di Supabase.
+3. **Akses Panel Tersembunyi (*Route Cloaking*):** Tidak ada tombol login admin yang terekspos di antarmuka publik; akses portal disematkan terselubung di footer (`System Status: Operational` &rarr; `/admin?key=portal`), sementara akses langsung ke `/admin` atau `/admin/login` tanpa sesi akan diarahkan ke halaman **404**.
+
+### B. Sisi Tamu Undangan (`/[slug]` & `/[slug]/[kode]`):
+1. **Cover Personal Interaktif:** Menampilkan nama tamu terundang secara elegan dari parameter URL unik (`/[slug]/[kode]` atau `?to=kode`), dengan desain sampul yang otomatis mengikuti tema acara.
+2. **Kisah & Profil Mempelai:** Menampilkan profil lengkap kedua calon mempelai, nama orang tua, akun Instagram, serta kutipan doa suci.
+3. **Countdown & Detail Acara:** Penghitung waktu mundur real-time menuju akad nikah dan resepsi, terintegrasi dengan tombol navigasi Google Maps serta simpan jadwal ke Google Calendar.
 4. **Alur RSVP 2-State (Konfirmasi & Tiket QR):**
    - **State 1 (Formulir Awal):** Pilihan kehadiran (Hadir, Ragu-ragu, Tidak Hadir) dan jumlah orang sesuai batas kuota.
-   - **State 2 (Tiket Masuk & QR Code):** Kartu status resmi dengan QR code personal, status rombongan, tombol unduh tiket QR, dan tombol untuk mengubah data jika ada perubahan rencana.
+   - **State 2 (Tiket Masuk & QR Code):** Kartu status resmi dengan QR code personal, status rombongan, tombol unduh tiket QR beresolusi tinggi, dan tombol untuk mengubah data jika ada perubahan rencana.
    - **State 3 (Mode Edit Terproteksi):** Tombol "Batal Ubah" mengembalikan form ke status database tersimpan tanpa menimpa data, sedangkan "Perbarui Konfirmasi" memperbarui data ke Supabase dengan animasi confetti perayaan.
-5. **Buku Tamu Digital:** Tamu dapat mengirim doa restu dan membaca ucapan dari kerabat lain dengan animasi teks berjalan (*marquee*).
+5. **Buku Tamu Privat Terproteksi (*RSVP-Gated*):** Tamu yang belum mengisi RSVP tidak dapat mengakses formulir ucapan (ditutup overlay peringatan); doa yang terkirim bersifat privat hanya untuk kedua mempelai.
 6. **Kado Digital (Cashless Gift):** Informasi rekening bank resmi dengan fitur salin nomor rekening otomatis serta alamat tujuan kirim kado fisik.
-7. **Audio Player Otomatis:** Pemutar musik latar romantis dengan kontrol pause/play melayang.
 
-### B. Sisi Administrator (Dashboard Pengelola):
-1. **Autentikasi Multi-Role (RBAC):**
-   - **Super Admin:** Akses penuh mengelola akun administrator lain, CMS konten acara, data tamu, RSVP, ekspor laporan, dan moderasi buku tamu.
-   - **Admin Acara:** Akses operasional untuk mengelola detail acara, daftar tamu, RSVP, ekspor laporan, dan moderasi buku tamu.
-2. **Ringkasan Statistik & Estimasi Katering:** Visualisasi total tamu, jumlah yang telah merespon, persentase konfirmasi, serta kalkulasi total porsi katering yang harus disediakan.
-3. **CRUD Tamu Undangan & Kuota:** Tambah tamu individu, atur kuota kehadiran (1-10 orang), hapus tamu dengan konfirmasi aman.
-4. **Pencarian, Filter & Paginasi Fleksibel:**
-   - Filter cepat berdasarkan status kehadiran: *Semua Tamu, Konfirmasi Hadir, Masih Ragu, Tidak Hadir, Belum Respon*.
-   - Paginasi data dinamis (20, 50, atau 100 data per halaman).
-5. **Generator Pesan WhatsApp Cerdas:** Membuat pesan personal lengkap dengan nama tamu dan tautan undangan, mendukung pilihan domain online maupun localhost.
+### C. Sisi Pengelola (Super Admin, Mempelai, & Admin Staf):
+1. **Autentikasi Multi-Role (3 Peran RBAC):**
+   - **Super Admin (Developer):** Kendali master lintas event, *Event Switcher*, membuat event baru, mengatur lisensi paket & batas kuota tamu, serta mengelola akun admin/mempelai.
+   - **Mempelai (Klien 1 Event + Anti-Resell):** Mengelola acara miliknya sendiri (*tema, orang tua, kutipan, venue, kado, tamu, dan template WhatsApp*), dengan **proteksi kunci permanen (*Read-Only* + trigger database)** pada nama pengantin, slug URL, dan tanggal inti acara.
+   - **Admin Staf (Panitia):** Membantu pengelolaan daftar tamu, pemantauan RSVP, dan moderasi doa.
+2. **Multi-Template Theme Switcher:** Pengelola dapat memilih 3 tema visual (**Neobrutalism Pop**, **Elegant Luxury**, dan **Modern Minimalist**) langsung dari CMS acara.
+3. **Ringkasan Statistik, Kuota Paket & Estimasi Katering:** Visualisasi total tamu, batas kuota paket (*Silver 150 / Gold 500 / Platinum Unlimited*), jumlah respon, serta kalkulasi estimasi porsi katering.
+4. **CRUD Tamu Undangan, Pencarian, Filter & Paginasi:** Tambah/edit/hapus tamu, filter status kehadiran, live search nama/kode, dan paginasi fleksibel (20/50/100 baris).
+5. **Generator Pesan WhatsApp Cerdas:** Preset kalimat cepat (*Formal, Santai, Islami, Singkat*), tombol sisipkan tag (`+{nama}`, `+{link}`, `+{mempelai}`), serta pilihan domain link.
 6. **Ekspor Data & Laporan Resmi (UKK Rubrik No. 6):**
-   - **Ekspor Excel (CSV):** Mengunduh data tamu ke berkas `.csv` berformat UTF-8 BOM yang langsung rapi dibuka di Microsoft Excel.
-   - **Cetak Laporan PDF Berstandar A4:** Menggunakan stylesheet isolasi `@media print` (`.screen-only` dan `.print-only`) untuk menghasilkan dokumen cetak profesional dengan Kop Surat resmi, rekapitulasi angka, tabel tamu, dan lembar pengesahan tanda tangan meja resepsi.
-7. **CMS Acara:** Mengubah nama mempelai, tanggal acara, lokasi gedung, alamat, tautan peta, dan slug URL tanpa perlu menyentuh kode program.
-8. **Moderasi Doa & Ucapan:** Tinjau dan hapus ucapan buku tamu yang tidak pantas secara real-time.
+   - **Ekspor Excel (CSV):** Mengunduh data tamu ke berkas `.csv` berformat UTF-8 BOM yang rapi di Microsoft Excel.
+   - **Cetak Laporan PDF Berstandar A4:** Menggunakan stylesheet isolasi `@media print` (`.screen-only` dan `.print-only`) dengan Kop Surat resmi, ringkasan eksekutif, tabel tamu, dan kolom tanda tangan meja resepsi.
+7. **Moderasi Doa & Ucapan:** Tinjau dan hapus ucapan buku tamu secara real-time.
 
 ---
 
@@ -190,30 +193,36 @@ flowchart LR
     
     Login -- Email & Password --> AuthCheck[Supabase Auth + Allowlist RPC]
     AuthCheck -- Role: super_admin --> SuperAdminRole[Super Admin Dashboard]
-    AuthCheck -- Role: admin --> AdminRole[Admin Acara Dashboard]
+    AuthCheck -- Role: mempelai --> MempelaiRole[Mempelai 1-Event Dashboard]
+    AuthCheck -- Role: admin --> AdminRole[Admin Staf Dashboard]
     
-    Login -- Token URL ?to=kode --> GuestAccess[Undangan Publik Personal]
+    Login -- URL /slug/kode --> GuestAccess[Undangan Publik Personal]
     
     subgraph Hak_SuperAdmin["Wewenang Super Admin"]
-        SuperAdminRole --> SA1[Kelola Akun Admin & Ubah Peran]
-        SuperAdminRole --> SA2[CMS Edit Konten Acara]
-        SuperAdminRole --> SA3[CRUD Tamu & Konfigurasi Kuota]
-        SuperAdminRole --> SA4[Ekspor Excel & Cetak Dokumen PDF A4]
-        SuperAdminRole --> SA5[Moderasi Buku Tamu]
+        SuperAdminRole --> SA1[Buat Event Baru & Event Switcher]
+        SuperAdminRole --> SA2[Kelola Akun Admin & Mempelai]
+        SuperAdminRole --> SA3[CMS Penuh Nama, Slug, & Tanggal]
+        SuperAdminRole --> SA4[CRUD Tamu, Laporan PDF/CSV, Moderasi]
     end
 
-    subgraph Hak_Admin["Wewenang Admin Acara"]
-        AdminRole --> A1[CMS Edit Konten Acara]
-        AdminRole --> A2[CRUD Tamu & Konfigurasi Kuota]
-        AdminRole --> A3[Ekspor Excel & Cetak Dokumen PDF A4]
-        AdminRole --> A4[Moderasi Buku Tamu]
+    subgraph Hak_Mempelai["Wewenang Mempelai (Anti-Resell)"]
+        MempelaiRole --> M1[Pilih Tema Desain & Edit Detail Non-Inti]
+        MempelaiRole --> M2[Nama Pengantin & Slug Terkunci Permanen]
+        MempelaiRole --> M3[CRUD Tamu sesuai Kuota Paket]
+        MempelaiRole --> M4[Pantau RSVP & Doa Privat]
+    end
+
+    subgraph Hak_Admin["Wewenang Admin Staf"]
+        AdminRole --> A1[Kelola Tamu & RSVP Acara]
+        AdminRole --> A2[Ekspor Excel & Cetak Dokumen PDF A4]
+        AdminRole --> A3[Moderasi Buku Tamu]
     end
 
     subgraph Hak_Guest["Wewenang Tamu Undangan"]
         GuestAccess --> G1[Membaca Informasi Pernikahan]
         GuestAccess --> G2[Isi & Ubah Status RSVP Sendiri]
         GuestAccess --> G3[Unduh Tiket Masuk Berbasis QR Code]
-        GuestAccess --> G4[Kirim Doa Restu ke Buku Tamu]
+        GuestAccess --> G4[Kirim Doa Privat setelah RSVP]
     end
 ```
 
@@ -226,39 +235,43 @@ Sistem WeddingMu mengimplementasikan pendekatan **Role & Domain-Driven Component
 ```
 digital_invitation/
 ├── app/                                 # App Router (Next.js 16)
-│   ├── layout.tsx                       # Root layout, Google Fonts (Plus Jakarta Sans & Clash Display)
-│   ├── page.tsx                         # Root Server Component (?to=kode) & SEO Metadata
-│   ├── globals.css                      # Styling global, Tailwind v4, & @media print stylesheet
+│   ├── layout.tsx                       # Root layout, Google Fonts (Plus Jakarta Sans & Space Grotesk)
+│   ├── page.tsx                         # Landing Page SaaS WeddingMu + redirect kompatibilitas ?to=kode
+│   ├── not-found.tsx                    # Halaman kustom 404 (juga dipakai untuk proteksi cloaking /admin)
+│   ├── globals.css                      # Styling global, Tailwind v4, multi-tema & @media print
 │   ├── favicon.ico                      # Ikon browser
-│   ├── [slug]/                          # Rute dinamis undangan berdasarkan slug acara
-│   │   ├── page.tsx                     # Server Component resolusi slug
-│   │   └── [kode]/                      # Rute alternatif slug + path kode tamu
+│   ├── [slug]/                          # Rute dinamis undangan per event pernikahan
+│   │   ├── page.tsx                     # Server Component resolusi slug (404 jika tidak ditemukan)
+│   │   └── [kode]/                      # Rute bersih slug + kode tamu
 │   │       └── page.tsx                 # Resolusi langsung slug dan kode tamu
-│   └── admin/                           # Panel Administrator
+│   └── admin/                           # Panel Pengelola (Dilindungi Route Cloaking)
 │       ├── layout.tsx                   # Layout khusus panel pengelola
-│       ├── page.tsx                     # Dashboard utama admin (Overview, Tamu, CMS, Doa, Admin)
-│       └── login/                       # Rute redirect login
-│           └── page.tsx                 # Gerbang autentikasi admin
+│       ├── page.tsx                     # Dashboard multi-role (Overview, CMS, Tamu, Doa, Admin & Event)
+│       └── login/                       # Gerbang redirect login berparameter kunci
+│           └── page.tsx                 # Validasi kunci akses & pengalihan ke /admin
 │
 ├── components/                          # Arsitektur Komponen Terisolasi Berbasis Peran
-│   ├── admin/                           # Domain Administrator (Super Admin & Admin Acara)
-│   │   ├── AdminHeader.tsx              # Bar navigasi atas, status peran, tombol logout
-│   │   ├── AdminLoginForm.tsx           # Form login Supabase Auth, pesan error interaktif
-│   │   ├── AdminManagement.tsx          # Modul Super Admin: Tambah admin, ubah role, cabut akses
+│   ├── landing/                         # Domain Pemasaran Platform Induk (SaaS)
+│   │   └── LandingPageView.tsx          # Landing page fitur, tema, paket harga, FAQ & hidden trigger
+│   │
+│   ├── admin/                           # Domain Pengelola (Super Admin, Mempelai & Admin Staf)
+│   │   ├── AdminHeader.tsx              # Bar navigasi atas, lencana peran, tautan ke event aktif, logout
+│   │   ├── AdminLoginForm.tsx           # Form login & aktivasi password Supabase Auth
+│   │   ├── AdminManagement.tsx          # Modul Super Admin: Tambah admin/mempelai & hubungkan ke event
 │   │   ├── GreetingsManagement.tsx      # Moderasi buku tamu & hapus ucapan spam
-│   │   ├── GuestManagement.tsx          # CRUD data tamu, kuota, live search, filter, WhatsApp share
-│   │   ├── InvitationCms.tsx            # CMS konfigurasi acara, tempat, tanggal, dan koordinat maps
+│   │   ├── GuestManagement.tsx          # CRUD tamu, penegakan kuota paket, filter, WhatsApp share
+│   │   ├── InvitationCms.tsx            # CMS acara, pemilih 3 tema & kunci komersial role Mempelai
 │   │   ├── PrintableGuestReport.tsx     # Dokumen cetak laporan resmi A4 (@media print isolation)
 │   │   └── RsvpSummaryCards.tsx         # Kartu metrik: Total tamu, hadir, ragu, katering
 │   │
 │   ├── invitation/                      # Domain Tamu Undangan (Guest / Publik)
-│   │   ├── MainInvitationView.tsx       # Orkestrator utama seluruh seksi undangan publik
-│   │   ├── CoverSection.tsx             # Sampul personal: nama tamu dari URL + tombol buka undangan
-│   │   ├── HeroSection.tsx              # Banner utama, judul acara, countdown akad & resepsi
-│   │   ├── CoupleSection.tsx            # Profil detail kedua calon mempelai
-│   │   ├── EventSection.tsx             # Timeline jadwal acara, alamat, navigasi Google Maps
+│   │   ├── MainInvitationView.tsx       # Orkestrator utama undangan & penyedia tema (data-theme)
+│   │   ├── CoverSection.tsx             # Sampul personal adaptif tema + tombol buka undangan
+│   │   ├── HeroSection.tsx              # Banner utama & foto pasangan
+│   │   ├── CoupleSection.tsx            # Profil detail kedua calon mempelai & nama orang tua
+│   │   ├── EventSection.tsx             # Countdown real-time, jadwal acara, peta & kalender
 │   │   ├── RsvpSection.tsx              # State Machine RSVP 2-state, tiket QR, proteksi batal ubah
-│   │   ├── GuestbookSection.tsx         # Form ucapan & display ucapan teks berjalan (marquee)
+│   │   ├── GuestbookSection.tsx         # Buku tamu privat (RSVP-gated dengan pita pembatas)
 │   │   ├── GallerySection.tsx           # Galeri dokumentasi pra-nikah
 │   │   ├── DigitalGiftSection.tsx       # Rekening bank (salin otomatis) & alamat kado fisik
 │   │   ├── QuoteSection.tsx             # Kutipan ayat suci & doa pernikahan
@@ -273,18 +286,21 @@ digital_invitation/
 │       └── ScrollFadeProvider.tsx       # Intersection Observer untuk animasi kemunculan elemen
 │
 ├── lib/                                 # Lapisan Logika Bisnis & Utilitas Terpusat
-│   ├── adminAuth.ts                     # Otorisasi RBAC, verifikasi allowlist via database RPC
-│   ├── guestInvitation.ts               # Resolusi data tamu, proteksi RLS via SECURITY DEFINER
-│   ├── invitationShareConfig.ts         # Generator pesan personal WhatsApp & pengalih domain
+│   ├── adminAuth.ts                     # Otorisasi RBAC (super_admin, admin, mempelai) & allowlist RPC
+│   ├── guestInvitation.ts               # Resolusi slug & data tamu via SECURITY DEFINER RPC
+│   ├── invitationContentConfig.ts       # Konfigurasi konten dinamis (orang tua, doa, rekening kado)
+│   ├── invitationShareConfig.ts         # Preset pesan WhatsApp, tag dinamis & pengalih domain
 │   ├── qrTicketImage.ts                 # Canvas renderer untuk ekspor gambar tiket QR PNG resolusi tinggi
 │   ├── scrollLock.ts                    # Pengunci scroll modular berbasis Reference Counting (anti-freeze)
 │   └── supabase.ts                      # Inisialisasi klien koneksi PostgreSQL Supabase
 │
 ├── docs/                                # Dokumentasi Visual Sistem
-│   └── screenshots/                     # 7 Berkas tangkapan layar antarmuka sistem resolusi tinggi
+│   └── screenshots/                     # Berkas tangkapan layar antarmuka sistem resolusi tinggi
 │
-├── supabase_admin_roles.sql             # Skrip SQL: Tabel admin_users, trigger cascade auth, allowlist RPC
-├── supabase_fix_rls.sql                 # Skrip SQL: Kebijakan RLS publik & RPC get_guest_by_code
+├── supabase_admin_roles.sql             # Skrip SQL 1: Tabel admin_users, trigger cascade auth, allowlist RPC
+├── supabase_fix_rls.sql                 # Skrip SQL 2: Kebijakan RLS publik & RPC tamu/RSVP
+├── supabase_migration_multi_tenant.sql  # Skrip SQL 3: Multi-tenant RBAC, tema, kuota & trigger anti-resell
+├── supabase_seed_demo.sql               # Skrip SQL 4: Seed akun demo Super Admin & Mempelai
 └── public/                              # Aset Statis (Foto mempelai, ornamen, ikon)
 ```
 
@@ -323,6 +339,10 @@ erDiagram
         varchar tempat "Nama gedung / aula acara"
         text alamat "Alamat lengkap lokasi acara"
         text link_maps "Tautan titik Google Maps (URL panjang)"
+        text tema_undangan "neobrutalism | elegant | minimalist"
+        text status_event "draft | active | completed"
+        text paket_layanan "silver | gold | platinum"
+        int kuota_tamu_max "Batas tamu sesuai paket"
         timestamptz created_at
     }
 
@@ -354,8 +374,9 @@ erDiagram
     admin_users {
         uuid id PK
         varchar email UK "Email unik terdaftar di Supabase Auth"
-        varchar nama "Nama administrator"
-        varchar role "super_admin | admin"
+        varchar nama "Nama administrator / mempelai"
+        varchar role "super_admin | admin | mempelai"
+        uuid id_undangan FK "Event milik mempelai (NULL untuk super_admin)"
         timestamptz created_at
     }
 ```
@@ -365,20 +386,24 @@ erDiagram
 ## Struktur dan Kamus Data
 
 > [!TIP]
-> Skema basis data relasional dikelola melalui migrasi SQL resmi: [`supabase_admin_roles.sql`](supabase_admin_roles.sql) dan [`supabase_fix_rls.sql`](supabase_fix_rls.sql), dengan struktur relasi dan aturan integritas yang telah diuraikan pada diagram ERD di atas.
+> Skema basis data relasional dikelola melalui migrasi SQL resmi: [`supabase_admin_roles.sql`](supabase_admin_roles.sql), [`supabase_fix_rls.sql`](supabase_fix_rls.sql), [`supabase_migration_multi_tenant.sql`](supabase_migration_multi_tenant.sql), dan [`supabase_seed_demo.sql`](supabase_seed_demo.sql).
 
 ### 1. Tabel `public.undangan`
 Menyimpan konfigurasi acara pernikahan yang dikelola melalui fitur CMS Admin.
 | Nama Kolom | Tipe Data | Batasan (Constraint) | Deskripsi |
 |---|---|---|---|
 | `id_undangan` | `uuid` | Primary Key, `gen_random_uuid()` | Pengidentifikasi unik data acara |
-| `slug` | `varchar(60)` | Unique, Not Null | Pengenal URL (contoh: `arya-dan-sekar`) |
-| `nama_pria` | `varchar(60)` | Not Null | Nama lengkap mempelai pria |
-| `nama_wanita` | `varchar(60)` | Not Null | Nama lengkap mempelai wanita |
-| `tgl_acara` | `timestamptz` | Nullable | Waktu pelaksanaan akad nikah dan resepsi |
+| `slug` | `varchar(60)` | Unique, Not Null | Pengenal URL (contoh: `anton-dan-ayu`) |
+| `nama_pria` | `varchar(60)` | Not Null | Nama lengkap mempelai pria (terkunci bagi Mempelai) |
+| `nama_wanita` | `varchar(60)` | Not Null | Nama lengkap mempelai wanita (terkunci bagi Mempelai) |
+| `tgl_acara` | `timestamptz` | Nullable | Waktu pelaksanaan akad & resepsi (terkunci bagi Mempelai) |
 | `tempat` | `varchar(100)` | Nullable | Nama gedung / tempat perayaan |
 | `alamat` | `text` | Nullable | Alamat lengkap lokasi acara |
 | `link_maps` | `text` | Nullable | Tautan URL Google Maps untuk navigasi tamu |
+| `tema_undangan` | `text` | Default `'neobrutalism'`, Check IN `('neobrutalism', 'elegant', 'minimalist')` | Pilihan template desain visual undangan |
+| `status_event` | `text` | Default `'active'`, Check IN `('draft', 'active', 'completed')` | Status siklus acara |
+| `paket_layanan` | `text` | Default `'gold'`, Check IN `('silver', 'gold', 'platinum')` | Paket komersial lisensi event |
+| `kuota_tamu_max` | `integer` | Default `500` | Batas maksimal tamu undangan sesuai paket |
 | `created_at` | `timestamptz` | Default `now()` | Waktu pembuatan data acara |
 
 ### 2. Tabel `public.tamu`
@@ -413,14 +438,15 @@ Menyimpan ucapan doa restu untuk buku tamu digital publik.
 | `tgl_kirim` | `timestamptz` | Default `now()` | Waktu pengiriman pesan |
 
 ### 5. Tabel `public.admin_users`
-Menyimpan daftar administrator terdaftar beserta tingkatan peran (*role-based access control*).
+Menyimpan daftar pengelola terdaftar beserta tingkatan peran (*role-based access control*) dan relasi event.
 | Nama Kolom | Tipe Data | Batasan (Constraint) | Deskripsi |
 |---|---|---|---|
 | `id` | `uuid` | Primary Key, `gen_random_uuid()` | ID pengguna administrator |
-| `email` | `text` | Unique, Not Null, Lowercase | Alamat email administrator terdaftar |
-| `nama` | `text` | Not Null | Nama lengkap administrator |
-| `role` | `text` | Check `role IN ('super_admin', 'admin')` | Peran hak akses (Super Admin / Admin Acara) |
-| `created_at` | `timestamptz` | Default `now()` | Waktu registrasi administrator |
+| `email` | `text` | Unique, Not Null, Lowercase | Alamat email pengelola terdaftar |
+| `nama` | `text` | Not Null | Nama lengkap pengelola / mempelai |
+| `role` | `text` | Check `role IN ('super_admin', 'admin', 'mempelai')` | Peran hak akses (Super Admin / Admin Staf / Mempelai) |
+| `id_undangan` | `uuid` | Foreign Key `undangan(id_undangan)`, Nullable | Event yang dikelola akun `mempelai` (`NULL` untuk Super Admin) |
+| `created_at` | `timestamptz` | Default `now()` | Waktu registrasi pengguna |
 
 ---
 
@@ -486,23 +512,25 @@ Pengguna umum yang menerima undangan personal dan berinteraksi langsung dengan h
 
 ### Matriks Perbandingan Hak Akses (RBAC Matrix)
 
-| Modul / Fitur Sistem | Super Admin | Admin Acara | Tamu Undangan |
-|---|:---:|:---:|:---:|
-| **Kelola Administrator (Tambah, Ubah Peran, Hapus)** | Ya | Tidak | Tidak |
-| **CMS Pengaturan Konten Acara** | Ya | Ya | Tidak |
-| **CRUD Data Tamu & Pengaturan Kuota** | Ya | Ya | Tidak |
-| **Generator Tautan & Pesan WhatsApp** | Ya | Ya | Tidak |
-| **Ekspor Data Excel (CSV) & Cetak PDF A4** | Ya | Ya | Tidak |
-| **Moderasi & Hapus Ucapan Buku Tamu** | Ya | Ya | Tidak |
-| **Lihat Statistik RSVP & Estimasi Katering** | Ya | Ya | Tidak |
-| **Akses Undangan Personal via Tautan Unik** | Ya | Ya | Ya |
-| **Kirim / Perbarui Konfirmasi RSVP Sendiri** | Ya | Ya | Ya |
-| **Unduh Tiket Masuk Berbasis QR Code** | Tidak | Tidak | Ya |
-| **Kirim Ucapan dan Doa Restu** | Ya | Ya | Ya |
+| Modul / Fitur Sistem | Super Admin | Mempelai (Klien) | Admin Staf | Tamu Undangan |
+|---|---|:---:|:---:|:---:|
+| **Buat Event Baru & Pindah Event (*Switcher*)** | Ya | Tidak | Tidak | Tidak |
+| **Kelola Pengguna (Tambah, Hubungkan Event, Hapus)** | Ya | Tidak | Tidak | Tidak |
+| **Ubah Nama Pengantin, Slug URL & Tanggal Inti** | Ya | Terkunci | Ya | Tidak |
+| **Ganti Tema Desain & Edit Detail Operasional (CMS)** | Ya | Ya (Event Sendiri) | Ya | Tidak |
+| **CRUD Data Tamu & Pengaturan Kuota Paket** | Ya | Ya (Event Sendiri) | Ya | Tidak |
+| **Generator Tautan & Preset Pesan WhatsApp** | Ya | Ya (Event Sendiri) | Ya | Tidak |
+| **Ekspor Data Excel (CSV) & Cetak PDF A4** | Ya | Ya (Event Sendiri) | Ya | Tidak |
+| **Moderasi & Hapus Ucapan Buku Tamu** | Ya | Ya (Event Sendiri) | Ya | Tidak |
+| **Lihat Statistik RSVP & Estimasi Katering** | Ya | Ya (Event Sendiri) | Ya | Tidak |
+| **Akses Undangan Personal via Tautan Unik** | Ya | Ya | Ya | Ya |
+| **Kirim / Perbarui Konfirmasi RSVP Sendiri** | Ya | Ya | Ya | Ya |
+| **Unduh Tiket Masuk Berbasis QR Code** | Tidak | Tidak | Tidak | Ya |
+| **Kirim Doa Privat (setelah mengisi RSVP)** | Ya | Ya | Ya | Ya |
 
 *Mekanisme Akses Sistem:*
-- **Administrator (Super Admin & Admin Acara):** Mengakses dashboard melalui `/admin` menggunakan kredensial email dan kata sandi yang telah didaftarkan dalam sistem serta diverifikasi terhadap allowlist tabel `admin_users`.
-- **Tamu Undangan:** Tidak memerlukan akun atau kata sandi; akses dilakukan secara aman melalui parameter token unik (`?to=kode`) yang diverifikasi langsung oleh fungsi tersimpan PostgreSQL.
+- **Super Admin, Mempelai & Admin Staf:** Mengakses portal tersembunyi melalui indikator footer `System Status: Operational` (`/admin?key=portal`) lalu login atau mengaktifkan password terhadap allowlist tabel `admin_users`. Akses langsung ke `/admin` atau `/admin/login` tanpa sesi sah otomatis menampilkan halaman 404.
+- **Tamu Undangan:** Tidak memerlukan akun atau kata sandi; akses dilakukan secara aman melalui rute `/[slug]/[kode]` (atau `?to=kode`) yang diverifikasi oleh fungsi tersimpan PostgreSQL.
 
 ---
 
@@ -541,8 +569,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-public-key
 ### 5. Setup Database di Supabase
 1. Masuk ke [Supabase Dashboard](https://supabase.com/dashboard).
 2. Masuk ke menu **SQL Editor**.
-3. Eksekusi skrip pertama: buka berkas [`supabase_admin_roles.sql`](supabase_admin_roles.sql), salin ke SQL Editor, lalu jalankan (**Run**). Skrip ini membuat tabel `admin_users`, trigger sinkronisasi `trg_admin_user_deleted`, dan fungsi allowlist `check_admin_allowlist`.
-4. Eksekusi skrip kedua: buka berkas [`supabase_fix_rls.sql`](supabase_fix_rls.sql), salin ke SQL Editor, lalu jalankan (**Run**). Skrip ini mengaktifkan kebijakan RLS dan fungsi tersimpan untuk data tamu publik.
+3. Eksekusi skrip pertama: [`supabase_admin_roles.sql`](supabase_admin_roles.sql) — membuat tabel `admin_users`, trigger sinkronisasi `trg_admin_user_deleted`, dan fungsi allowlist awal.
+4. Eksekusi skrip kedua: [`supabase_fix_rls.sql`](supabase_fix_rls.sql) — mengaktifkan kebijakan RLS awal dan fungsi RPC publik `get_guest_by_code` serta `submit_guest_rsvp`.
+5. Eksekusi skrip ketiga: [`supabase_migration_multi_tenant.sql`](supabase_migration_multi_tenant.sql) — menambahkan dukungan peran `mempelai`, isolasi event `can_manage_event`, kolom tema/paket/kuota, serta trigger proteksi komersial `trg_protect_undangan_commercial_fields`.
+6. *(Opsional untuk Demo)* Eksekusi skrip keempat: [`supabase_seed_demo.sql`](supabase_seed_demo.sql) — menyisipkan akun demo `developer@weddingmu.id` (`super_admin`) dan `mempelai@weddingmu.id` (`mempelai`) yang siap diaktivasi.
 
 ### 6. Menjalankan Server Pengembangan
 Jalankan server aplikasi di lingkungan lokal:
@@ -550,8 +580,9 @@ Jalankan server aplikasi di lingkungan lokal:
 npm run dev
 ```
 Buka browser dan akses alamat berikut:
-- **Halaman Undangan Publik:** [http://localhost:3000](http://localhost:3000) (buka dengan parameter `?to=[kode_tamu]`, contoh: `http://localhost:3000/?to=88231920`)
-- **Halaman Panel Admin:** [http://localhost:3000/admin](http://localhost:3000/admin)
+- **Platform Induk (SaaS Landing Page):** [http://localhost:3000](http://localhost:3000)
+- **Halaman Undangan Event & Tamu Personal:** `http://localhost:3000/[slug]` atau `http://localhost:3000/[slug]/[kode]` (contoh: `http://localhost:3000/anton-dan-ayu`)
+- **Panel Pengelola (Hidden Portal):** Klik `System Status: Operational` di footer beranda (atau buka `http://localhost:3000/admin?key=portal`). Akses langsung ke `/admin` tanpa sesi akan diarahkan ke halaman 404.
 
 ### 7. Pengujian Kualitas Kode (Lint & Build)
 Sebelum melakukan proses publikasi atau penilaian, pastikan kode lulus verifikasi:
@@ -571,14 +602,19 @@ npm run start
 ## Keamanan Sistem
 
 1. **Prepared Statements & Anti-SQL Injection:** Seluruh interaksi database melalui Supabase Client SDK (PostgREST) menggunakan parameterized query sehingga kebal dari serangan injeksi SQL.
-2. **PostgreSQL Row Level Security (RLS):**
+2. **PostgreSQL Row Level Security (RLS) Multi-Tenant:**
    - Tabel `tamu` dan `rsvp` dilindungi RLS sehingga pengguna publik (`anon`) tidak dapat melakukan dump seluruh database tamu maupun mengintip data tamu lain.
-   - Pengecekan token tamu dilakukan melalui RPC `public.get_guest_by_code(p_kode)`.
-3. **Trigger Kaskade Penghapusan Admin (`trg_admin_user_deleted`):**
-   - Saat Super Admin menghapus admin di tabel `admin_users`, trigger PostgreSQL secara otomatis menghapus record user terkait di skema `auth.users`, mencegah adanya akun zombie atau kebocoran akses.
-4. **Enkripsi Password dengan Bcrypt:** Password administrator diamankan langsung oleh engine otentikasi Supabase Auth menggunakan algoritma hashing bcrypt berstandar industri.
-5. **Sanitasi Masukan & Proteksi XSS:** React Virtual DOM secara default mensterilkan teks masukan sebelum dirender ke layar, mencegah eksekusi skrip jahat (Cross-Site Scripting).
-6. **Scroll-Locking Berbasis Reference Counting:** Penguncian scroll saat modal terbuka dikelola secara modular (`lib/scrollLock.ts`) sehingga tidak terjadi masalah halaman membeku (*stuck scroll*) saat berpindah antar dialog atau navigasi tab.
+   - Pengecekan token tamu dilakukan secara ketat per kode melalui RPC `public.get_guest_by_code(p_kode, p_id_undangan)`.
+   - Policy `can_manage_event(id_undangan)` mengisolasi peran `mempelai` agar hanya dapat membaca/memodifikasi tamu, RSVP, dan ucapan milik acaranya sendiri.
+3. **Database-Level Commercial Lock (`trg_protect_undangan_commercial_fields`):**
+   - Trigger `BEFORE UPDATE` pada `public.undangan` mencegah peran `mempelai` memodifikasi `nama_pria`, `nama_wanita`, `slug`, `tgl_acara`, `paket_layanan`, `kuota_tamu_max`, atau `status_event`, baik dari UI CMS maupun manipulasi API langsung.
+4. **Route Cloaking & Custom 404 (`app/not-found.tsx`):**
+   - Rute `/admin` dan `/admin/login` menyamarkan keberadaannya dengan merender halaman 404 jika diakses tanpa kunci akses tersembunyi atau sesi Supabase Auth aktif.
+5. **Trigger Kaskade Penghapusan Admin (`trg_admin_user_deleted`):**
+   - Saat Super Admin menghapus pengguna di tabel `admin_users`, trigger PostgreSQL otomatis menghapus record user terkait di skema `auth.users`, mencegah akun zombie atau kebocoran akses.
+6. **Enkripsi Password dengan Bcrypt:** Password pengelola diamankan langsung oleh engine otentikasi Supabase Auth menggunakan algoritma hashing bcrypt berstandar industri.
+7. **Sanitasi Masukan & Proteksi XSS:** React Virtual DOM mensterilkan teks masukan sebelum dirender ke layar, mencegah eksekusi skrip jahat (*Cross-Site Scripting*).
+8. **Scroll-Locking Berbasis Reference Counting:** Penguncian scroll saat modal terbuka dikelola secara modular (`lib/scrollLock.ts`) sehingga tidak terjadi masalah halaman membeku (*stuck scroll*) saat berpindah antar dialog atau tab.
 
 ---
 
@@ -586,7 +622,7 @@ npm run start
 
 | No | Ketentuan Rubrik UKK | Status | Implementasi pada Proyek WeddingMu |
 |:---:|---|:---:|---|
-| 1 | **Autentikasi dan Multi-Role** (Minimal 2 Peran) | Lengkap | Dua peran terproteksi: **Super Admin** (kelola tim admin dan hak peran) dan **Admin Acara** (kelola acara dan tamu). Tamu publik mengakses undangan secara personal dengan token kode unik. |
+| 1 | **Autentikasi dan Multi-Role** (Minimal 2 Peran) | Lengkap | Tiga peran pengelola terproteksi: **Super Admin** (master multi-event & kelola pengguna), **Mempelai** (klien 1 event + anti-resell), dan **Admin Staf** (panitia operasional), ditambah **Tamu Undangan** berbasis kode token unik. |
 | 2 | **Operasi CRUD Lengkap** | Lengkap | - **Create:** Tambah data tamu, kirim doa buku tamu, buat admin baru.<br>- **Read:** Tabel tamu interaktif, kartu statistik RSVP, daftar doa buku tamu.<br>- **Update:** Edit info acara via CMS, ubah peran admin, perbarui status konfirmasi RSVP.<br>- **Delete:** Hapus data tamu (cascade ke RSVP), hapus admin (cascade ke Auth), hapus ucapan buku tamu. |
 | 3 | **Pencarian Data (Search)** | Lengkap | Pencarian instan di dashboard admin berdasarkan nama tamu atau kode unik 8-digit. |
 | 4 | **Filter Status** | Lengkap | Filter status kehadiran fleksibel: *Semua Tamu, Konfirmasi Hadir, Masih Ragu, Tidak Hadir, Belum Konfirmasi*. |
