@@ -11,7 +11,7 @@ import NeoSticker from "@/components/ui/NeoSticker";
 import NeoDivider from "@/components/ui/NeoDivider";
 
 interface AdminLoginFormProps {
-  onLoginSuccess: (email?: string, role?: AdminRole) => void;
+  onLoginSuccess: (email?: string, role?: AdminRole, idUndangan?: string | null) => void;
   initialError?: string | null;
 }
 
@@ -87,7 +87,7 @@ export default function AdminLoginForm({
             );
             return;
           }
-          onLoginSuccess(userEmailClean, postCheck.role);
+          onLoginSuccess(userEmailClean, postCheck.role, postCheck.idUndangan);
         } else {
           setInfoMsg(
             "Password berhasil dibuat! Silakan cek inbox email Anda untuk klik link verifikasi, lalu masuk kembali."
@@ -121,7 +121,7 @@ export default function AdminLoginForm({
             );
             return;
           }
-          onLoginSuccess(userEmailClean, access.role);
+          onLoginSuccess(userEmailClean, access.role, access.idUndangan);
         }
       }
     } catch (err: unknown) {

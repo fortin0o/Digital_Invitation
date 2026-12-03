@@ -77,7 +77,7 @@ AS $$
   );
 $$;
 
--- Cek apakah user memiliki akses ke event tertentu (Super Admin atau Mempelai pemilik event tsb)
+-- Cek apakah user memiliki akses ke event tertentu (Super Admin, Admin Staf, atau Mempelai pemilik event tsb)
 CREATE OR REPLACE FUNCTION public.can_manage_event(target_id_undangan uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -90,7 +90,7 @@ AS $$
     FROM public.admin_users
     WHERE lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
       AND (
-        role = 'super_admin'
+        role IN ('super_admin', 'admin')
         OR (role = 'mempelai' AND id_undangan = target_id_undangan)
       )
   );
@@ -145,6 +145,7 @@ GRANT EXECUTE ON FUNCTION public.check_admin_allowlist(text) TO anon, authentica
 -- Undangan
 ALTER TABLE public.undangan ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow admin all on undangan" ON public.undangan;
 DROP POLICY IF EXISTS "Allow public select on undangan" ON public.undangan;
 CREATE POLICY "Allow public select on undangan"
 ON public.undangan
@@ -168,10 +169,55 @@ TO authenticated
 USING (public.can_manage_event(id_undangan))
 WITH CHECK (public.can_manage_event(id_undangan));
 
+-- Trigger proteksi komersial di level database:
+-- Memastikan role 'mempelai' tidak dapat mengubah nama pengantin, slug, tanggal inti, atau kuota paket lewat API langsung
+CREATE OR REPLACE FUNCTION public.protect_undangan_commercial_fields()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_email text;
+  v_role text;
+BEGIN
+  v_email := lower(coalesce(auth.jwt() ->> 'email', ''));
+  IF v_email = '' THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT role INTO v_role
+  FROM public.admin_users
+  WHERE lower(email) = v_email
+  LIMIT 1;
+
+  IF v_role = 'mempelai' THEN
+    IF NEW.nama_pria IS DISTINCT FROM OLD.nama_pria
+       OR NEW.nama_wanita IS DISTINCT FROM OLD.nama_wanita
+       OR NEW.slug IS DISTINCT FROM OLD.slug
+       OR NEW.tgl_acara IS DISTINCT FROM OLD.tgl_acara
+       OR NEW.paket_layanan IS DISTINCT FROM OLD.paket_layanan
+       OR NEW.kuota_tamu_max IS DISTINCT FROM OLD.kuota_tamu_max
+       OR NEW.status_event IS DISTINCT FROM OLD.status_event THEN
+      RAISE EXCEPTION 'Pelanggaran Lisensi Komersial: Akun Mempelai tidak diizinkan mengubah nama pengantin, slug URL, tanggal utama, atau status paket.';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_protect_undangan_commercial_fields ON public.undangan;
+CREATE TRIGGER trg_protect_undangan_commercial_fields
+BEFORE UPDATE ON public.undangan
+FOR EACH ROW
+EXECUTE FUNCTION public.protect_undangan_commercial_fields();
+
 
 -- Tamu
 ALTER TABLE public.tamu ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow admin all on tamu" ON public.tamu;
 DROP POLICY IF EXISTS "Allow manage tamu by event owner" ON public.tamu;
 CREATE POLICY "Allow manage tamu by event owner"
 ON public.tamu
@@ -181,9 +227,35 @@ USING (public.can_manage_event(id_undangan))
 WITH CHECK (public.can_manage_event(id_undangan));
 
 
+-- RSVP
+ALTER TABLE public.rsvp ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Allow admin all on rsvp" ON public.rsvp;
+DROP POLICY IF EXISTS "Allow manage rsvp by event owner" ON public.rsvp;
+CREATE POLICY "Allow manage rsvp by event owner"
+ON public.rsvp
+FOR ALL
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.tamu t
+    WHERE t.id_tamu = rsvp.id_tamu
+      AND public.can_manage_event(t.id_undangan)
+  )
+)
+WITH CHECK (
+  EXISTS (
+    SELECT 1 FROM public.tamu t
+    WHERE t.id_tamu = rsvp.id_tamu
+      AND public.can_manage_event(t.id_undangan)
+  )
+);
+
+
 -- Ucapan
 ALTER TABLE public.ucapan ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow admin all on ucapan" ON public.ucapan;
 DROP POLICY IF EXISTS "Allow delete ucapan by event owner" ON public.ucapan;
 CREATE POLICY "Allow delete ucapan by event owner"
 ON public.ucapan

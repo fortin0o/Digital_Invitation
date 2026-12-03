@@ -408,13 +408,14 @@ export default function AdminPage() {
       <AdminLoginForm
         key={authError ?? "login"}
         initialError={authError}
-        onLoginSuccess={(email, role) => {
+        onLoginSuccess={(email, role, assignedEventId) => {
           setLoading(true);
           setFetchError(null);
           setAuthError(null);
           setIsAuthenticated(true);
           if (email) setUserEmail(email);
           if (role) setUserRole(role);
+          if (assignedEventId) setSelectedEventId(assignedEventId);
         }}
       />
     );
