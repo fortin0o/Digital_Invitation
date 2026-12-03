@@ -36,6 +36,8 @@ interface GuestManagementProps {
   idUndangan: string;
   slug?: string;
   coupleName?: string;
+  kuotaTamuMax?: number | null;
+  paketLayanan?: string | null;
   previewLimit?: number;
   onViewAll?: () => void;
 }
@@ -46,9 +48,13 @@ export default function GuestManagement({
   idUndangan,
   slug = "",
   coupleName = "Arya & Sekar",
+  kuotaTamuMax = null,
+  paketLayanan = null,
   previewLimit,
   onViewAll,
 }: GuestManagementProps) {
+  const isUnlimitedPackage = paketLayanan === "platinum" || !kuotaTamuMax || kuotaTamuMax <= 0;
+  const isQuotaReached = !isUnlimitedPackage && guests.length >= (kuotaTamuMax || 0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
@@ -150,6 +156,12 @@ export default function GuestManagement({
     if (!newNama.trim()) return;
     if (!idUndangan) {
       alert("Data acara pada tabel undangan belum tersedia di database.");
+      return;
+    }
+    if (isQuotaReached) {
+      alert(
+        `Kuota maksimum tamu untuk paket ${(paketLayanan || "Anda").toUpperCase()} (${kuotaTamuMax} undangan) telah tercapai. Hubungi Super Admin untuk upgrade paket.`
+      );
       return;
     }
 
@@ -360,6 +372,28 @@ export default function GuestManagement({
         </div>
       )}
 
+      {/* Package Quota Status Bar */}
+      {!isPreviewMode && paketLayanan && (
+        <div className="px-4 py-3 rounded-2xl bg-[#FFF9E6] border-2 border-[#18181B] shadow-[2px_2px_0px_#18181B] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 font-bold text-[#18181B]">
+            <span className="px-2 py-0.5 rounded-md bg-[#FFE600] border border-[#18181B] text-[10px] font-black uppercase">
+              Paket {paketLayanan}
+            </span>
+            <span>
+              Kapasitas Undangan:{" "}
+              <strong>
+                {guests.length} / {isUnlimitedPackage ? "Unlimited" : `${kuotaTamuMax} Tamu`}
+              </strong>
+            </span>
+          </div>
+          {isQuotaReached && (
+            <span className="text-[11px] font-black text-rose-700">
+              Batas kuota paket tercapai — hubungi Super Admin untuk upgrade ke Platinum.
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Header Bar */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border-2 border-[#18181B] shadow-[4px_4px_0px_#18181B]">
         <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4">
@@ -402,12 +436,18 @@ export default function GuestManagement({
               setNewKuota(1);
               setShowAddModal(true);
             }}
-            disabled={!idUndangan}
+            disabled={!idUndangan || isQuotaReached}
             type="button"
-            title={!idUndangan ? "Tambahkan data undangan di database terlebih dahulu" : undefined}
+            title={
+              !idUndangan
+                ? "Tambahkan data undangan di database terlebih dahulu"
+                : isQuotaReached
+                ? `Kuota maksimal ${kuotaTamuMax} tamu telah penuh`
+                : undefined
+            }
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFE600] hover:bg-[#FFD700] border-2 border-[#18181B] text-[#18181B] text-xs font-black shadow-[2px_2px_0px_#18181B] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <span>+ Tambah Tamu</span>
+            <span>{isQuotaReached ? "Kuota Penuh" : "+ Tambah Tamu"}</span>
           </button>
 
           {/* Quick Tools Row: Format WA, Excel, Cetak/PDF (3-column on mobile, fits perfectly without overflow) */}

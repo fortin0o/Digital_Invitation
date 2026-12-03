@@ -90,9 +90,7 @@ export async function resolveInvitationAndGuest({
       .eq("slug", slug)
       .maybeSingle();
     undangan = (data as UndanganData | null) || null;
-  }
-
-  if (!undangan) {
+  } else {
     const { data: fallbackUndangan } = await supabase
       .from("undangan")
       .select("*")

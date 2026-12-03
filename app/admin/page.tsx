@@ -308,6 +308,11 @@ export default function AdminPage() {
     setIsCreatingEvent(true);
     try {
       const cleanSlug = newSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+      const paketQuotaMap: Record<"silver" | "gold" | "platinum", number | null> = {
+        silver: 150,
+        gold: 500,
+        platinum: null,
+      };
       const { data, error } = await supabase
         .from("undangan")
         .insert({
@@ -318,6 +323,7 @@ export default function AdminPage() {
           tempat: newTempat.trim() || "Grand Ballroom",
           alamat: newAlamat.trim() || "Jl. Protokol No. 1",
           paket_layanan: newPaket,
+          kuota_tamu_max: paketQuotaMap[newPaket],
           tema_undangan: newTema,
           status_event: "active",
         })
@@ -431,6 +437,7 @@ export default function AdminPage() {
           activeTab={currentTab}
           setActiveTab={setActiveTab}
           coupleTitle={coupleTitle}
+          invitationSlug={undanganSlug}
         />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
@@ -588,6 +595,8 @@ export default function AdminPage() {
                     idUndangan={idUndangan}
                     slug={undanganSlug}
                     coupleName={coupleTitle}
+                    kuotaTamuMax={undangan?.kuota_tamu_max}
+                    paketLayanan={undangan?.paket_layanan}
                     previewLimit={5}
                     onViewAll={() => setActiveTab("tamu")}
                   />
@@ -614,6 +623,8 @@ export default function AdminPage() {
                   idUndangan={idUndangan}
                   slug={undanganSlug}
                   coupleName={coupleTitle}
+                  kuotaTamuMax={undangan?.kuota_tamu_max}
+                  paketLayanan={undangan?.paket_layanan}
                 />
               </div>
             )}

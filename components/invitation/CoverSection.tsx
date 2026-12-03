@@ -97,7 +97,14 @@ export default function CoverSection({
 
   return (
     <section
-      className={`fixed inset-0 z-50 overflow-hidden flex items-center justify-center px-4 bg-[#FFFDF5] transition-all duration-700 ${
+      data-theme={currentTheme}
+      className={`invitation-themed fixed inset-0 z-50 overflow-hidden flex items-center justify-center px-4 transition-all duration-700 ${
+        currentTheme === "elegant"
+          ? "bg-[#FAF6EE]"
+          : currentTheme === "minimalist"
+          ? "bg-[#F5F3EF]"
+          : "bg-[#FFFDF5]"
+      } ${
         isOpening ? "opacity-0 scale-105 pointer-events-none" : "opacity-100 scale-100"
       }`}
     >
@@ -167,10 +174,14 @@ export default function CoverSection({
           onClick={handleOpen}
           type="button"
           disabled={isOpening}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3 sm:py-4 rounded-full bg-[#FF5D8F] hover:bg-[#FF4075] text-[#18181B] font-bold text-xs uppercase tracking-wider border-[2.5px] border-[#18181B] shadow-[4px_4px_0px_#18181B] hover:shadow-[6px_6px_0px_#18181B] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_#18181B] transition-all cursor-pointer"
+          className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3 sm:py-4 rounded-full font-bold text-xs uppercase tracking-wider border-[2.5px] border-[#18181B] shadow-[4px_4px_0px_#18181B] hover:shadow-[6px_6px_0px_#18181B] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_#18181B] transition-all cursor-pointer ${
+            currentTheme === "neobrutalism"
+              ? "bg-[#FF5D8F] hover:bg-[#FF4075] text-[#18181B]"
+              : coverThemeStyles.btn
+          }`}
         >
           <svg
-            className="w-4 h-4 text-[#18181B]"
+            className="w-4 h-4"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

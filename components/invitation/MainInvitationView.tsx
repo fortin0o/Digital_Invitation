@@ -102,7 +102,16 @@ export default function MainInvitationView({
       />
 
       {/* Main Invitation Layout */}
-      <div className="w-full min-h-screen bg-[#FFFDF5] flex flex-col items-center justify-start relative">
+      <div
+        data-theme={currentTheme}
+        className={`invitation-themed w-full min-h-screen flex flex-col items-center justify-start relative ${
+          currentTheme === "elegant"
+            ? "bg-[#FAF6EE]"
+            : currentTheme === "minimalist"
+            ? "bg-[#F5F3EF]"
+            : "bg-[#FFFDF5]"
+        }`}
+      >
         {/* Background Dots */}
         <div className="absolute inset-0 neo-bg-pattern opacity-10 pointer-events-none fixed" />
 

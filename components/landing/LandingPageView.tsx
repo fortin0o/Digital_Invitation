@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import type { UndanganData } from "@/lib/guestInvitation";
 
 interface PricingPlan {
   id: string;
@@ -117,9 +118,38 @@ const FAQS = [
   },
 ];
 
-export default function LandingPageView() {
+interface LandingPageViewProps {
+  demoEvent?: UndanganData | null;
+}
+
+export default function LandingPageView({ demoEvent }: LandingPageViewProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
+
+  const demoSlug = demoEvent?.slug || "anton-dan-ayu";
+  const demoHref = `/${demoSlug}`;
+  const demoCoupleShort =
+    demoEvent?.nama_pria && demoEvent?.nama_wanita
+      ? `${demoEvent.nama_pria.trim().split(" ")[0]} & ${demoEvent.nama_wanita.trim().split(" ")[0]}`
+      : "Anton & Ayu";
+  const demoDateVenue = (() => {
+    const venue = demoEvent?.tempat ? ` • ${demoEvent.tempat.split(",")[0]}` : " • Grand Ballroom";
+    if (!demoEvent?.tgl_acara) return `Sabtu, 28 November 2026${venue}`;
+    try {
+      const d = new Date(demoEvent.tgl_acara);
+      if (isNaN(d.getTime())) return `Sabtu, 28 November 2026${venue}`;
+      return (
+        new Intl.DateTimeFormat("id-ID", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }).format(d) + venue
+      );
+    } catch {
+      return `Sabtu, 28 November 2026${venue}`;
+    }
+  })();
 
   const toggleFaq = (index: number) => {
     setActiveFaq((prev) => (prev === index ? null : index));
@@ -276,7 +306,7 @@ export default function LandingPageView() {
               {/* Primary Call to Action */}
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                 <Link
-                  href="/anton-dan-ayu"
+                  href={demoHref}
                   className="w-full sm:w-auto py-3 px-6 rounded-2xl bg-[#FFE600] hover:bg-[#FFD700] border-2 border-[#18181B] text-xs font-black text-[#18181B] shadow-[3px_3px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition-all inline-flex items-center justify-center gap-2"
                 >
                   <span>Buka Live Demo Undangan</span>
@@ -340,10 +370,10 @@ export default function LandingPageView() {
                       The Wedding Celebration
                     </span>
                     <h3 className="font-display text-2xl font-black text-[#18181B]">
-                      Anton &amp; Ayu
+                      {demoCoupleShort}
                     </h3>
                     <p className="text-xs text-[#52525B] font-medium">
-                      Sabtu, 28 November 2026 &bull; Grand Ballroom
+                      {demoDateVenue}
                     </p>
                   </div>
 
@@ -366,7 +396,7 @@ export default function LandingPageView() {
                   </div>
 
                   <Link
-                    href="/anton-dan-ayu"
+                    href={demoHref}
                     className="block w-full py-2.5 rounded-xl bg-[#FFE600] hover:bg-[#FFD700] border-2 border-[#18181B] text-xs font-black text-[#18181B] text-center shadow-[2px_2px_0px_#18181B]"
                   >
                     Buka Halaman Undangan Lengkap &rarr;
@@ -532,7 +562,7 @@ export default function LandingPageView() {
                       WM
                     </div>
                     <p className="font-display text-sm font-black text-[#18181B]">
-                      Anton &amp; Ayu
+                      {demoCoupleShort}
                     </p>
                     <p className="text-[10px] text-[#71717A] font-semibold">
                       {theme.tagline}
@@ -550,7 +580,7 @@ export default function LandingPageView() {
           {/* Single Unified Action for Themes */}
           <div className="text-center pt-2">
             <Link
-              href="/anton-dan-ayu"
+              href={demoHref}
               className="py-3 px-6 rounded-2xl bg-white hover:bg-[#FFE600] border-2 border-[#18181B] text-xs font-black text-[#18181B] shadow-[3px_3px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition-all inline-flex items-center gap-2"
             >
               <span>Buka Demo Undangan Langsung</span>
@@ -709,7 +739,7 @@ export default function LandingPageView() {
               <a href="#paket" className="hover:text-[#FFE600] transition-colors">
                 Paket Harga
               </a>
-              <Link href="/anton-dan-ayu" className="hover:text-[#FFE600] transition-colors">
+              <Link href={demoHref} className="hover:text-[#FFE600] transition-colors">
                 Live Demo
               </Link>
             </div>

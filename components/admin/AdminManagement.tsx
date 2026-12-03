@@ -113,6 +113,31 @@ interface AdminManagementProps {
   availableEvents?: AvailableEventItem[];
 }
 
+function getAdminRoleDisplay(role: AdminRole) {
+  if (role === "super_admin") {
+    return {
+      initials: "SA",
+      label: "Super Admin",
+      badgeClass: "bg-[#FFE600] text-[#18181B]",
+      avatarClass: "bg-[#FFE600]",
+    };
+  }
+  if (role === "mempelai") {
+    return {
+      initials: "MP",
+      label: "Mempelai (Klien)",
+      badgeClass: "bg-[#2EE59D] text-[#18181B]",
+      avatarClass: "bg-[#2EE59D]",
+    };
+  }
+  return {
+    initials: "AA",
+    label: "Admin Staf",
+    badgeClass: "bg-[#38BDF8] text-[#18181B]",
+    avatarClass: "bg-[#38BDF8]",
+  };
+}
+
 export default function AdminManagement({
   currentUserEmail,
   currentUserRole,
@@ -272,10 +297,14 @@ export default function AdminManagement({
   };
 
   const handleCopyCredentials = (admin: AdminUserItem) => {
-    const loginUrl = typeof window !== "undefined" ? `${window.location.origin}/admin` : "/admin";
-    const creds = `AKSES ADMIN UNDANGAN DIGITAL\nNama: ${admin.nama}\nEmail: ${admin.email}\nPeran: ${
-      admin.role === "super_admin" ? "Super Admin" : "Admin Acara"
-    }\nLink Login: ${loginUrl}\n\nCara Aktivasi Pertama Kali:\n1. Buka link login di atas.\n2. Klik "Buat password & aktivasi di sini" di bawah tombol Masuk.\n3. Masukkan email di atas lalu buat password pribadi Anda sendiri (min. 6 karakter).`;
+    const loginUrl =
+      typeof window !== "undefined" ? `${window.location.origin}/admin?key=portal` : "/admin?key=portal";
+    const roleLabel = getAdminRoleDisplay(admin.role).label;
+    const linkedEvent = admin.id_undangan
+      ? availableEvents.find((ev) => ev.id_undangan === admin.id_undangan)
+      : null;
+    const eventLine = linkedEvent ? `\nAcara Terhubung: /${linkedEvent.slug}` : "";
+    const creds = `AKSES PORTAL WEDDINGMU\nNama: ${admin.nama}\nEmail: ${admin.email}\nPeran: ${roleLabel}${eventLine}\nLink Login: ${loginUrl}\n\nCara Aktivasi Pertama Kali:\n1. Buka link login di atas.\n2. Klik "Email sudah didaftarkan Super Admin? Buat password & aktivasi di sini" di bawah tombol Masuk.\n3. Masukkan email di atas lalu buat password pribadi Anda sendiri (min. 6 karakter).`;
     navigator.clipboard.writeText(creds);
     setCopiedId(admin.id);
     setTimeout(() => setCopiedId(null), 2500);
@@ -339,21 +368,38 @@ export default function AdminManagement({
       </div>
 
       {/* Role explanation cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="p-4 rounded-2xl bg-[#FFE600]/25 border-2 border-[#18181B] shadow-[3px_3px_0px_#18181B]">
           <div className="flex items-center gap-2 mb-2">
             <span className="w-7 h-7 rounded-xl bg-[#FFE600] border-2 border-[#18181B] text-[#18181B] flex items-center justify-center text-xs font-black shadow-[2px_2px_0px_#18181B]">
               SA
             </span>
             <div>
-              <h4 className="text-xs font-black text-[#18181B]">Super Admin (Developer / Master)</h4>
+              <h4 className="text-xs font-black text-[#18181B]">Super Admin (Developer)</h4>
               <p className="text-[10px] text-[#71717A] font-bold">Akses Tingkat Tertinggi</p>
             </div>
           </div>
           <ul className="text-xs text-[#18181B] space-y-1 list-disc list-inside font-medium">
-            <li>Menambah dan mengelola semua akun admin</li>
-            <li>Akses penuh ke semua daftar tamu, RSVP, dan buku ucapan</li>
-            <li>Mengatur konfigurasi teknis &amp; database</li>
+            <li>Buat &amp; kelola semua event klien</li>
+            <li>Kelola seluruh akun admin &amp; mempelai</li>
+            <li>Akses penuh identitas acara &amp; slug</li>
+          </ul>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-[#2EE59D]/20 border-2 border-[#18181B] shadow-[3px_3px_0px_#18181B]">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="w-7 h-7 rounded-xl bg-[#2EE59D] border-2 border-[#18181B] text-[#18181B] flex items-center justify-center text-xs font-black shadow-[2px_2px_0px_#18181B]">
+              MP
+            </span>
+            <div>
+              <h4 className="text-xs font-black text-[#18181B]">Mempelai (Klien Event)</h4>
+              <p className="text-[10px] text-[#71717A] font-bold">Terikat 1 Event + Anti-Resell</p>
+            </div>
+          </div>
+          <ul className="text-xs text-[#18181B] space-y-1 list-disc list-inside font-medium">
+            <li>Pilih tema, edit ortu, venue &amp; kado</li>
+            <li>Kelola tamu, RSVP, &amp; buku doa</li>
+            <li>Nama pengantin &amp; slug terkunci</li>
           </ul>
         </div>
 
@@ -363,13 +409,13 @@ export default function AdminManagement({
               AA
             </span>
             <div>
-              <h4 className="text-xs font-black text-[#18181B]">Admin Acara (Panitia)</h4>
+              <h4 className="text-xs font-black text-[#18181B]">Admin Staf (Panitia)</h4>
               <p className="text-[10px] text-[#71717A] font-bold">Akses Operasional</p>
             </div>
           </div>
           <ul className="text-xs text-[#18181B] space-y-1 list-disc list-inside font-medium">
-            <li>Menambah dan membagikan undangan ke tamu</li>
-            <li>Melihat rekap kehadiran dan status RSVP</li>
+            <li>Menambah dan membagikan undangan</li>
+            <li>Melihat rekap kehadiran &amp; RSVP</li>
             <li>Memoderasi ucapan doa restu tamu</li>
           </ul>
         </div>
@@ -426,18 +472,19 @@ export default function AdminManagement({
                 <tbody className="divide-y divide-[#18181B]/15">
                   {admins.map((adm) => {
                     const isCurrent = adm.email.toLowerCase() === currentUserEmail.toLowerCase();
-                    const isSuper = adm.role === "super_admin";
+                    const roleDisplay = getAdminRoleDisplay(adm.role);
+                    const linkedEvent = adm.id_undangan
+                      ? availableEvents.find((ev) => ev.id_undangan === adm.id_undangan)
+                      : null;
 
                     return (
                       <tr key={adm.id} className="hover:bg-[#FFFDF5] transition-colors">
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`w-7 h-7 rounded-xl flex items-center justify-center text-[10px] font-black border-2 border-[#18181B] ${
-                                isSuper ? "bg-[#FFE600]" : "bg-[#38BDF8]"
-                              }`}
+                              className={`w-7 h-7 rounded-xl flex items-center justify-center text-[10px] font-black border-2 border-[#18181B] ${roleDisplay.avatarClass}`}
                             >
-                              {isSuper ? "SA" : "AA"}
+                              {roleDisplay.initials}
                             </span>
                             <div>
                               <div className="font-extrabold text-[#18181B] flex items-center gap-2">
@@ -449,7 +496,11 @@ export default function AdminManagement({
                                 )}
                               </div>
                               <span className="text-[10px] text-[#71717A] font-medium">
-                                {adm.created_at ? new Date(adm.created_at).toLocaleDateString("id-ID") : "Aktif"}
+                                {linkedEvent
+                                  ? `Event: /${linkedEvent.slug}`
+                                  : adm.created_at
+                                  ? new Date(adm.created_at).toLocaleDateString("id-ID")
+                                  : "Aktif"}
                               </span>
                             </div>
                           </div>
@@ -461,19 +512,9 @@ export default function AdminManagement({
 
                         <td className="px-4 py-3">
                           <span
-                            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-extrabold border-2 border-[#18181B] ${
-                              adm.role === "super_admin"
-                                ? "bg-[#FFE600] text-[#18181B]"
-                                : adm.role === "mempelai"
-                                ? "bg-[#2EE59D] text-[#18181B]"
-                                : "bg-[#38BDF8] text-[#18181B]"
-                            }`}
+                            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-extrabold border-2 border-[#18181B] ${roleDisplay.badgeClass}`}
                           >
-                            {adm.role === "super_admin"
-                              ? "Super Admin"
-                              : adm.role === "mempelai"
-                              ? "Mempelai (Klien)"
-                              : "Admin Staf"}
+                            {roleDisplay.label}
                           </span>
                         </td>
 
@@ -508,18 +549,19 @@ export default function AdminManagement({
             <div className="block md:hidden divide-y divide-[#18181B]/15">
               {admins.map((adm) => {
                 const isCurrent = adm.email.toLowerCase() === currentUserEmail.toLowerCase();
-                const isSuper = adm.role === "super_admin";
+                const roleDisplay = getAdminRoleDisplay(adm.role);
+                const linkedEvent = adm.id_undangan
+                  ? availableEvents.find((ev) => ev.id_undangan === adm.id_undangan)
+                  : null;
 
                 return (
                   <div key={adm.id} className="p-4 space-y-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-xs font-black border-2 border-[#18181B] ${
-                            isSuper ? "bg-[#FFE600]" : "bg-[#38BDF8]"
-                          }`}
+                          className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-xs font-black border-2 border-[#18181B] ${roleDisplay.avatarClass}`}
                         >
-                          {isSuper ? "SA" : "AA"}
+                          {roleDisplay.initials}
                         </span>
                         <div className="truncate">
                           <div className="font-extrabold text-sm text-[#18181B] flex items-center gap-2 truncate">
@@ -533,15 +575,18 @@ export default function AdminManagement({
                           <p className="font-mono text-xs text-[#52525B] font-bold truncate mt-1">
                             {adm.email}
                           </p>
+                          {linkedEvent && (
+                            <p className="text-[10px] text-[#71717A] font-bold truncate mt-0.5">
+                              Event: /{linkedEvent.slug}
+                            </p>
+                          )}
                         </div>
                       </div>
 
                       <span
-                        className={`inline-flex shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-[#18181B] ${
-                          isSuper ? "bg-[#FFE600] text-[#18181B]" : "bg-[#38BDF8] text-[#18181B]"
-                        }`}
+                        className={`inline-flex shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-[#18181B] ${roleDisplay.badgeClass}`}
                       >
-                        {isSuper ? "Super Admin" : "Admin Acara"}
+                        {roleDisplay.label}
                       </span>
                     </div>
 

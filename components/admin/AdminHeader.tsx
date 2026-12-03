@@ -12,6 +12,29 @@ interface AdminHeaderProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   coupleTitle?: string;
+  invitationSlug?: string;
+}
+
+function getRoleBadgeMeta(userRole: AdminRole) {
+  if (userRole === "super_admin") {
+    return {
+      desktopLabel: "Super Admin (Developer)",
+      mobileLabel: "Super Admin",
+      colorClass: "bg-[#FFE600] text-[#18181B]",
+    };
+  }
+  if (userRole === "mempelai") {
+    return {
+      desktopLabel: "Mempelai (Klien)",
+      mobileLabel: "Mempelai",
+      colorClass: "bg-[#2EE59D] text-[#18181B]",
+    };
+  }
+  return {
+    desktopLabel: "Admin Staf",
+    mobileLabel: "Admin Staf",
+    colorClass: "bg-[#38BDF8] text-[#18181B]",
+  };
 }
 
 export default function AdminHeader({
@@ -21,8 +44,11 @@ export default function AdminHeader({
   activeTab,
   setActiveTab,
   coupleTitle = "",
+  invitationSlug = "",
 }: AdminHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const roleBadge = getRoleBadgeMeta(userRole);
+  const publicInvitationHref = invitationSlug ? `/${invitationSlug}` : "/";
 
   const tabs = [
     { id: "overview", label: "Ringkasan RSVP" },
@@ -54,19 +80,9 @@ export default function AdminHeader({
                 </h1>
                 {/* Unified Role Pill (Always visible, never clipped) */}
                 <span
-                  className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-[#18181B] shadow-[1px_1px_0px_#18181B] shrink-0 ${
-                    userRole === "super_admin"
-                      ? "bg-[#FFE600] text-[#18181B]"
-                      : userRole === "mempelai"
-                      ? "bg-[#2EE59D] text-[#18181B]"
-                      : "bg-[#38BDF8] text-[#18181B]"
-                  }`}
+                  className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-[#18181B] shadow-[1px_1px_0px_#18181B] shrink-0 ${roleBadge.colorClass}`}
                 >
-                  {userRole === "super_admin"
-                    ? "Super Admin (Developer)"
-                    : userRole === "mempelai"
-                    ? "Mempelai (Klien)"
-                    : "Admin Staf"}
+                  {roleBadge.desktopLabel}
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs text-[#71717A] font-bold truncate mt-0.5">
@@ -84,15 +100,15 @@ export default function AdminHeader({
 
             {/* Desktop: Buka Undangan Button */}
             <Link
-              href="/"
+              href={publicInvitationHref}
               target="_blank"
               className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FFFDF5] hover:bg-[#FFE600] border-2 border-[#18181B] text-[#18181B] text-xs font-bold shadow-[2px_2px_0px_#18181B] transition-all cursor-pointer"
-              title="Buka Undangan Digital"
+              title="Buka Halaman Undangan Digital"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>
-              <span>Lihat Web</span>
+              <span>Lihat Undangan</span>
             </Link>
 
             {/* Desktop: Keluar Button */}
@@ -164,11 +180,9 @@ export default function AdminHeader({
                   <p className="text-xs font-extrabold text-[#18181B] truncate">{userLabel}</p>
                 </div>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-black border border-[#18181B] shrink-0 ${
-                    userRole === "super_admin" ? "bg-[#FFE600] text-[#18181B]" : "bg-[#38BDF8] text-[#18181B]"
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black border border-[#18181B] shrink-0 ${roleBadge.colorClass}`}
                 >
-                  {userRole === "super_admin" ? "Super Admin" : "Admin"}
+                  {roleBadge.mobileLabel}
                 </span>
               </div>
 
@@ -228,10 +242,10 @@ export default function AdminHeader({
                 })}
               </div>
 
-              {/* Mobile Quick Action Buttons: Lihat Web & Logout */}
+              {/* Mobile Quick Action Buttons: Lihat Undangan & Logout */}
               <div className="pt-2 border-t border-[#18181B]/15 grid grid-cols-2 gap-2">
                 <Link
-                  href="/"
+                  href={publicInvitationHref}
                   target="_blank"
                   onClick={() => setMobileMenuOpen(false)}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFE600] border-2 border-[#18181B] text-[#18181B] text-xs font-bold shadow-[2px_2px_0px_#18181B] text-center"
@@ -239,7 +253,7 @@ export default function AdminHeader({
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
-                  <span>Lihat Web</span>
+                  <span>Lihat Undangan</span>
                 </Link>
 
                 <button
